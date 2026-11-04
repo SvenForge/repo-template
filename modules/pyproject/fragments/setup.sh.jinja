@@ -1,2 +1,3 @@
+{% import module_paths['pyproject'] ~ '/fragments/managers/' ~ pyproject.vars.package_manager ~ '.jinja' as manager -%}
 # Install the Python project and/or its development dependency group.
-{{ pyproject.vars.setup_commands | join('\n') }}
+{{ manager.setup(pyproject.vars) | from_json | join('\n') }}

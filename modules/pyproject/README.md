@@ -18,7 +18,7 @@ Review project metadata and dependencies in `pyproject.toml`. Both managers use 
 | Install dependencies | Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run `uv sync`. For dependency-only installation, add `--no-install-project`. | Activate a virtual environment, or your existing Conda/mamba environment. Run `python -m pip install --group dev` when the group exists, adding `--editable .` for an installable distribution. |
 | Run checks | Use `uv run <command>`, or activate `.venv` and run the command. | Run the command with the activated environment's tools. |
 | Change dependencies | Edit `pyproject.toml` or use `uv add` / `uv add --dev`, then sync and review the lockfile. Use `uv lock --upgrade` for deliberate upgrades. | Edit `pyproject.toml` and repeat the applicable installation command. |
-| CI | Commit a current `uv.lock`; supplied CI commands run `uv sync --locked` and activate `.venv`. | Supplied CI commands install with pip; no uv installation or lockfile is needed. |
+| CI | Commit a current `uv.lock`; CI contributions run `uv sync --locked` and activate `.venv`. | CI contributions install with pip; no uv installation or lockfile is needed. |
 
 Pip dependency groups require pip 25.1 or newer; use `python -m pip install --upgrade pip` in the selected environment if needed. Pip does not read `uv.lock`, so it can resolve different versions from the same declarations. See [pip dependency groups](https://pip.pypa.io/en/stable/user_guide/#dependency-groups).
 
@@ -40,7 +40,7 @@ Use `env/<name>/` for optional environment definitions:
 | Legacy pip or Conda/mamba | Existing `requirements.txt` or `environment.yml` and the environment's native setup commands. |
 | Container | A `Dockerfile` or `compose.yaml`, with the chosen Python setup inside the container. |
 
-Definitions can be tracked in Git; disposable `.venv/` directories remain ignored. The template does not create or discover an environment hierarchy. Independent variants need separate projects rather than a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/#when-not-to-use-workspaces), whose packages share a lockfile. Native Conda/mamba integration and automatic named-environment selection are separate work.
+The standard Python ignore patterns include `env/`. If you keep definitions there, adjust your project's `.gitignore` to track the intended files while keeping disposable environments ignored. uv also creates an internal `.gitignore` in its `.venv`. The template does not create or discover an environment hierarchy. Independent variants need separate projects rather than a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/#when-not-to-use-workspaces), whose packages share a lockfile. Native Conda/mamba integration and automatic named-environment selection are separate work.
 
 ## Reuse reference
 
@@ -71,9 +71,6 @@ Fields in `pyproject.vars`:
 | `python_version` | str | Answered minimum Python version. |
 | `package_manager` | str | Answered manager name. |
 | `uv_version` | str | Effective uv bootstrap release pin. |
-| `setup_commands` | list[str] | Ordered shell commands for local setup/refresh; empty for install mode `none`. |
-| `ci_setup_commands` | list[str] | Ordered shell commands for CI, including lockfile checks and interpreter activation where applicable; empty for `none`. |
-| `environment_python` | str | Project-relative interpreter path for editor selection, or empty to use the selected environment. |
 | `has_dependency_groups` | bool | Whether the dependency-group section is emitted. |
 | `install` | str | Effective installation mode. |
 | `name`, `version` | str | Effective project name and version; empty version requires a version provider. |
@@ -106,16 +103,17 @@ All preserve aggregate contribution order. The last two targets exist only when 
 | --- | --- | --- |
 | `pyproject.sections` | Enabled. | Project metadata TOML section. |
 | `pyproject.sections` | Enabled and `has_dependency_groups` is true. | Dependency-group TOML section containing its own receiving targets. |
-| `core.gitignore` | Enabled. | Ignore the disposable `.venv/` environment. |
 | `core.readme.development` | Enabled and install mode is `dependencies` or `editable`. | Setup instructions for both uv and pip, naming the selected automation policy. |
 | `codex.setup` | Enabled and install mode is `dependencies` or `editable`. | Bash package/dependency installation statements. |
 | `codex.maintenance` | Enabled and install mode is `dependencies` or `editable`. | The same installation statements for refresh. |
 | `devcontainer.postCreateCommand` | Enabled and install mode is `dependencies` or `editable`. | Named JSON installation command member, without an enclosing object or trailing comma. |
+| `gitlab.python.before_script` | Enabled and install mode is `dependencies` or `editable`. | YAML command sequence items for CI bootstrap, installation, and interpreter activation. |
+| `gitlab.sphinx.before_script` | The same installation condition. | The same CI fragment, reused for documentation jobs. |
 | `devcontainer.settings` | Installation enabled and the manager supplies `environment_python`. | JSON interpreter-setting member without an enclosing object or trailing comma. |
 
-Keep `has_dependency_groups` aligned with dependency contributions. Pass `ci_setup_commands` to a CI consumer such as `gitlab_inputs.python_setup_commands`; an explicit empty list means no installation. External contributions require matching receivers in the host.
+Keep `has_dependency_groups` aligned with dependency contributions. Setup behavior is supplied through contributions rather than command output variables or consumer inputs. The CI fragment is registered for both Python and Sphinx receivers; external contributions require matching receivers in the host.
 
-Manager-specific behavior lives in `fragments/managers/<name>.jinja`. Each helper exports `files`, `environment_python`, and `setup(settings, locked=false)`, which returns a JSON array of shell commands. Add a named choice and helper to support another manager; keep manager-specific settings there. Consumers use the command/interpreter contract and do not branch on uv versus pip. The standalone module resolves helpers locally; hosts use the registered `module_paths['pyproject']` path.
+Manager-specific behavior lives in `fragments/managers/<name>.jinja`. Each helper exports `files`, `environment_python`, and `setup(settings, locked=false)`, which returns a JSON array of shell commands for this module's fragments to render in the receiving format. Add a named choice and helper to support another manager; keep manager-specific settings there. Consumers receive contributions and do not branch on uv versus pip. The standalone module resolves helpers locally; hosts use the registered `module_paths['pyproject']` path.
 
 <!-- module-docs-links -->
 [module-guide]: ../../doc/module-guide.md

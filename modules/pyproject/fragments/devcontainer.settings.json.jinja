@@ -1,1 +1,2 @@
-"python.defaultInterpreterPath": {{ ('${workspaceFolder}/' ~ pyproject.vars.environment_python) | to_json }}
+{% import module_paths['pyproject'] ~ '/fragments/managers/' ~ pyproject.vars.package_manager ~ '.jinja' as manager -%}
+"python.defaultInterpreterPath": {{ ('${workspaceFolder}/' ~ manager.environment_python) | to_json }}

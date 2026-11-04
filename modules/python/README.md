@@ -13,7 +13,7 @@ Set up an optional import package, tests, and selected Python code checks. Host 
 
 ## After generation
 
-Add production code and meaningful tests to the generated `src/` packages. Review the tool configuration and development dependencies supplied by the host. Follow the [Python environment setup][pyproject-guide] for the selected manager:
+Add production code and meaningful tests to the generated `src/` packages. Review the tool configuration and development dependencies supplied by the host. Use the host's selected package manager:
 
 | Workflow | Setup and selected checks |
 | --- | --- |
@@ -76,4 +76,3 @@ The host must supply matching receiving files/targets and wire distribution meta
 
 <!-- module-docs-links -->
 [module-guide]: ../../doc/module-guide.md
-[pyproject-guide]: ../pyproject/README.md

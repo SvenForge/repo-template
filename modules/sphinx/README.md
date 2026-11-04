@@ -14,7 +14,7 @@ Generate project documentation with Sphinx and MyST Markdown, with optional API 
 
 Replace the TODO in `doc/notes.md` and write content for any selected Needs pages. Review API package selection and documentation metadata. Keep README toctree markers when using the README as the landing page; the index also works without a README.
 
-Install the host's documentation dependencies following its [Python environment setup][pyproject-guide]. With uv, run `uv sync`, then build with:
+Install the host's documentation dependencies using its selected package manager. With uv, run `uv sync`, then build with:
 
 ```shell
 uv run make -C doc/sphinx html SPHINXOPTS='-W --keep-going'
@@ -88,4 +88,3 @@ The host must supply matching receiving files/targets and suitable dependency/ru
 
 <!-- module-docs-links -->
 [module-guide]: ../../doc/module-guide.md
-[pyproject-guide]: ../pyproject/README.md

@@ -10,7 +10,7 @@ There are no module questions. Configure the image through the module input.
 
 Review the image and contributed configuration, then open the generated project in a tool supporting the [Development Container specification](https://containers.dev/). The configuration imports the host's Git identity, marks the workspace safe for Git, and runs contributed setup commands. Customize it for additional system tools or project needs, and document the project's checks in its README.
 
-For Python, follow the generated README or [environment guide][pyproject-guide]. The uv integration installs into `.venv` and selects its interpreter for the editor; use `uv run` or activate that environment in each terminal. The pip integration uses the selected Python environment.
+For Python, follow the generated README. The uv integration installs into `.venv` and selects its interpreter for the editor; use `uv run` or activate that environment in each terminal. The pip integration uses the selected Python environment.
 
 ## Reuse reference
 
@@ -59,4 +59,3 @@ All slots are in `devcontainer.json`. Each fragment must contain valid, nonempty
 
 <!-- module-docs-links -->
 [module-guide]: ../../doc/module-guide.md
-[pyproject-guide]: ../pyproject/README.md

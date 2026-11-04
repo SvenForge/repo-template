@@ -1,1 +1,2 @@
-"setupPython": {{ ('set -eu; ' ~ (pyproject.vars.setup_commands | join('; '))) | to_json }}
+{% import module_paths['pyproject'] ~ '/fragments/managers/' ~ pyproject.vars.package_manager ~ '.jinja' as manager -%}
+"setupPython": {{ ('set -eu; ' ~ (manager.setup(pyproject.vars) | from_json | join('; '))) | to_json }}

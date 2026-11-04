@@ -56,11 +56,6 @@ pyproject:
     {%- set vars = dict(vars, python_version=python_version, package_manager=python_package_manager) -%}
     {%- set module_path = module_paths['pyproject'] ~ '/' if module_paths is defined else '' -%}
     {%- import module_path ~ 'fragments/managers/' ~ vars.package_manager ~ '.jinja' as manager -%}
-    {%- set vars = dict(vars,
-      setup_commands=manager.setup(vars) | from_json,
-      ci_setup_commands=manager.setup(vars, locked=true) | from_json,
-      environment_python=manager.environment_python,
-    ) -%}
     vars: {{ vars | to_json }}
     files:
       {% filter trim | default('[]', true) | indent(2, true) %}
@@ -78,8 +73,6 @@ pyproject:
       {%- if vars.enabled %}
       - target: pyproject.sections
         template: fragments/project.toml.jinja
-      - target: core.gitignore
-        template: fragments/gitignore.jinja
       {%- if vars.has_dependency_groups %}
       - target: pyproject.sections
         template: fragments/dependency.toml.jinja
@@ -93,7 +86,11 @@ pyproject:
         template: fragments/setup.sh.jinja
       - target: devcontainer.postCreateCommand
         template: fragments/devcontainer.postCreateCommand.json.jinja
-      {%- if vars.environment_python %}
+      - target: gitlab.python.before_script
+        template: fragments/gitlab.before_script.yml.jinja
+      - target: gitlab.sphinx.before_script
+        template: fragments/gitlab.before_script.yml.jinja
+      {%- if manager.environment_python %}
       - target: devcontainer.settings
         template: fragments/devcontainer.settings.json.jinja
       {%- endif %}

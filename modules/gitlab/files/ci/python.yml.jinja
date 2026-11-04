@@ -2,9 +2,14 @@
 
 .python:base:
   image: python:{{ gitlab.vars.python_version }}-bookworm
-  before_script:{% if not gitlab.vars.python_setup_commands %} []{% endif %}
-{% for command in gitlab.vars.python_setup_commands %}
-    - {{ command | to_json }}
+  before_script:
+{%- for contribution in contributions | selectattr('target', 'equalto', 'gitlab.python.before_script') %}
+{% filter trim('\r\n') | indent(4, true) -%}
+{% include contribution.template %}
+{%- endfilter %}
+{%- else %}
+    - python -m pip install --upgrade pip
+    - {{ ('python -m pip install' ~ (' --editable .' if gitlab.vars.has_python_distribution else '') ~ ' --group dev') | to_json }}
 {%- endfor %}
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

@@ -37,7 +37,7 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
             RenderCase(
                 context={
                     **CONTAINER_CONTEXT,
-                    'pyproject': {'vars': {'environment_python': '.venv/bin/python'}},
+                    'pyproject': {'vars': {'package_manager': 'uv'}},
                     'contributions': [
                         *CONTAINER_CONTEXT['contributions'],
                         {'target': 'devcontainer.features', 'template': 'modules/codex/fragments/devcontainer.features.json.jinja'},

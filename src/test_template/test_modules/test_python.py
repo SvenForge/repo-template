@@ -167,7 +167,7 @@ def test_dev_dependencies(check_template: TemplateCheck, case: RenderCase) -> No
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(contains=('__pycache__/', 'venv/', '.pytest_cache/')), id='python-artifacts'),
+        pytest.param(RenderCase(contains=('__pycache__/', '.venv', '.pytest_cache/')), id='python-artifacts'),
     ],
 )
 def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:

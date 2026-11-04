@@ -17,7 +17,7 @@ The host supplies separate development metadata when publication uses another pr
 
 The documentation pipeline publishes from the default branch; confirm the actual Pages URL and access settings. Copier checks need access to the saved template source. The demonstration job is optional. Ruff, mypy, and Copier checks are generated with `allow_failure`; review their results even when the pipeline succeeds.
 
-Python and Sphinx jobs use the host's shared setup commands. With the [pyproject integration][pyproject-guide], uv requires a current committed `uv.lock` and runs tools from `.venv`; pip installs into the job's Python environment. Review the generated README's setup instructions before the first pipeline.
+Python and Sphinx jobs receive setup commands through contributions. When uv setup is contributed, CI requires a current committed `uv.lock` and runs tools from `.venv`; pip installs into the job's Python environment. Review the generated README's setup instructions before the first pipeline.
 
 If the host renders the environment setup integration, its GitLab fragment expects `GITLAB_TOKEN` in secret configuration and installs/authenticates the pinned `glab` CLI against the development host. Configure credentials through the environment, then verify access; never add their values to repository files. GitLab tooling requires a GitLab development project, including self-hosted instances. A GitHub publication mirror is supported when the development metadata identifies GitLab; setup reports a known incompatible development host before authentication.
 
@@ -40,7 +40,6 @@ Supply `gitlab_inputs` after including the module. See the [module guide][module
 | `python_tools` | list[str] | Empty; selects pytest/Ruff/mypy jobs. |
 | `python_version` | str | `3.12`; Python job/build image version. |
 | `has_python_distribution` | bool | `false`; whether dependency installation includes an editable project. |
-| `python_setup_commands` | list[str] | Host-supplied ordered shell commands for Python and Sphinx jobs. Omitted: upgrade pip and install `dev`, adding `--editable .` when `has_python_distribution` is true. An explicit empty list skips installation. |
 | `sphinx_enabled` | bool | `false`; enables the Sphinx pipeline choice. |
 
 ### Output variables
@@ -59,8 +58,7 @@ Fields in `gitlab.vars`:
 | `python_enabled` | bool | Host-supplied Python-check availability. |
 | `python_tools` | list[str] | Tools for which quality jobs are generated. |
 | `python_version` | str | Version used in Python job images. |
-| `python_setup_commands` | list[str] | Effective shared setup commands for Python and Sphinx jobs. |
-| `has_python_distribution` | bool | Whether generated installation commands install an editable project. |
+| `has_python_distribution` | bool | Whether fallback pip commands install an editable project. |
 | `sphinx_enabled` | bool | Host-supplied documentation-pipeline availability. |
 
 ### Generated files
@@ -74,7 +72,12 @@ Fields in `gitlab.vars`:
 
 ### Receiving targets
 
-There are no receiving targets.
+| Target | Destination | Fragment contract |
+| --- | --- | --- |
+| `gitlab.python.before_script` | Python base job's `before_script` sequence. | Nonempty YAML command sequence items, without a surrounding key. |
+| `gitlab.sphinx.before_script` | Sphinx base job's `before_script` sequence. | The same command-item format. One fragment may contribute to both targets. |
+
+The receiver adds four-space indentation and preserves aggregate contribution order. Contributions replace the fallback sequence: upgrade pip, then install the `dev` group, adding `--editable .` when `has_python_distribution` is true. Quote command scalars when YAML syntax requires it.
 
 ### Emitted contributions
 
@@ -89,4 +92,3 @@ Contributions render only when the host supplies the matching receiving files/ta
 
 <!-- module-docs-links -->
 [module-guide]: ../../doc/module-guide.md
-[pyproject-guide]: ../pyproject/README.md

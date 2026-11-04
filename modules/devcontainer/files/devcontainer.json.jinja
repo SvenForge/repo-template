@@ -1,7 +1,12 @@
 {# Fragments contain JSON members or items, without enclosing containers or trailing commas. #}
 {%- macro render_contributions(extensionpoint, indentation=8) -%}
 {%- for contribution in contributions | selectattr('target', 'equalto', extensionpoint) %}
-{% filter trim | indent(indentation, true) %}{% include contribution.template %}{% endfilter %}{% if not loop.last %},{% endif %}
+{% filter trim | indent(indentation, true) -%}
+{% include contribution.template %}
+{%- endfilter -%}
+{% if not loop.last -%}
+,
+{%- endif %}
 {%- endfor %}
 {%- endmacro -%}
 {
@@ -34,7 +39,9 @@
                 "telemetry.telemetryLevel": "off",
                 "workbench.enableExperiments": false,
                 "telemetry.feedback.enabled": false,
-                "terminal.integrated.defaultProfile.linux": "bash"{% if contributions | selectattr('target', 'equalto', 'devcontainer.settings') | list %},
+                "terminal.integrated.defaultProfile.linux": "bash"
+                {%- if contributions | selectattr('target', 'equalto', 'devcontainer.settings') | list -%}
+                ,
                 {{- render_contributions('devcontainer.settings', 16) }}
                 {%- endif %}
             }

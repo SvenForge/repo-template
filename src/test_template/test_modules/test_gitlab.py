@@ -14,9 +14,16 @@ GITLAB_CONTEXT = module_context(
     python_version='3.13',
     python_tools=['pytest', 'ruff', 'mypy'],
     has_python_distribution=True,
-    python_setup_commands=['python -m pip install --upgrade pip', 'python -m pip install --editable . --group dev'],
     pages_url='https://group.gitlab.io/widget/',
 )
+CONTRIBUTED_CONTEXT = {
+    **GITLAB_CONTEXT,
+    'pyproject': {'vars': {'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
+    'contributions': [
+        {'target': 'gitlab.python.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
+        {'target': 'gitlab.sphinx.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
+    ],
+}
 
 
 @pytest.mark.parametrize(
@@ -52,7 +59,6 @@ GITLAB_CONTEXT = module_context(
             ),
             id='python-and-documentation',
         ),
-        pytest.param(ModuleCase(inputs={'python_setup_commands': []}, expected={'vars': {'python_setup_commands': []}}), id='explicitly-skip-setup'),
     ],
 )
 def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
@@ -121,6 +127,10 @@ def test_demo_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
             ),
             id='python-tools',
         ),
+        pytest.param(
+            RenderCase(context=CONTRIBUTED_CONTEXT, parse=yaml.safe_load, expected={'.python:base': {'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
+            id='contributed-uv-setup',
+        ),
     ],
 )
 def test_python_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
@@ -141,6 +151,10 @@ def test_python_pipeline(check_template: TemplateCheck, case: RenderCase) -> Non
                 },
             ),
             id='documentation-build-and-pages',
+        ),
+        pytest.param(
+            RenderCase(context=CONTRIBUTED_CONTEXT, parse=yaml.safe_load, expected={'.sphinx:base': {'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
+            id='contributed-uv-setup',
         ),
     ],
 )

@@ -3,7 +3,7 @@ Automation uses `{{ pyproject.vars.package_manager }}`. Both setup options below
 With [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```shell
-uv sync{% if pyproject.vars.install == 'dependencies' %} --no-install-project{% endif %}
+{{ 'uv sync' ~ (' --no-install-project' if pyproject.vars.install == 'dependencies' else '') }}
 ```
 
 Use `uv run <command>` for checks, or activate `.venv` first. Review and commit `uv.lock` before running uv-based CI. After changing dependencies, run `uv sync` again and commit the updated lockfile. Use `uv lock --upgrade` to deliberately upgrade locked versions.
@@ -13,7 +13,7 @@ With plain Python/pip, activate a virtual environment (or your Conda/mamba envir
 ```shell
 python -m pip install --upgrade pip
 {% if pyproject.vars.install == 'editable' or pyproject.vars.has_dependency_groups -%}
-python -m pip install{% if pyproject.vars.install == 'editable' %} --editable .{% endif %}{% if pyproject.vars.has_dependency_groups %} --group dev{% endif %}
+{{ 'python -m pip install' ~ (' --editable .' if pyproject.vars.install == 'editable' else '') ~ (' --group dev' if pyproject.vars.has_dependency_groups else '') }}
 {% endif -%}
 ```
 
