@@ -2,9 +2,10 @@
 
 .python:base:
   image: python:{{ gitlab.vars.python_version }}-bookworm
-  before_script:
-    - python -m pip install --upgrade pip
-    - python -m pip install{% if gitlab.vars.has_python_distribution %} --editable .{% endif %} --group dev
+  before_script:{% if not gitlab.vars.python_setup_commands %} []{% endif %}
+{% for command in gitlab.vars.python_setup_commands %}
+    - {{ command | to_json }}
+{%- endfor %}
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -12,6 +13,7 @@
         - "**/*.py"
         - src/**/*
         - pyproject.toml
+        - .python-version
         - uv.lock
         - .gitlab-ci.yml
         - .gitlab/ci/**/*

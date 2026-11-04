@@ -14,6 +14,7 @@ GITLAB_CONTEXT = module_context(
     python_version='3.13',
     python_tools=['pytest', 'ruff', 'mypy'],
     has_python_distribution=True,
+    python_setup_commands=['python -m pip install --upgrade pip', 'python -m pip install --editable . --group dev'],
     pages_url='https://group.gitlab.io/widget/',
 )
 
@@ -51,6 +52,7 @@ GITLAB_CONTEXT = module_context(
             ),
             id='python-and-documentation',
         ),
+        pytest.param(ModuleCase(inputs={'python_setup_commands': []}, expected={'vars': {'python_setup_commands': []}}), id='explicitly-skip-setup'),
     ],
 )
 def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:

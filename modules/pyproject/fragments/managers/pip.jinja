@@ -1,0 +1,13 @@
+{% set environment_python = '' %}
+{% set files = [] %}
+
+{% macro setup(settings, locked=false) -%}
+{% set commands = [] -%}
+{% if settings.install in ['dependencies', 'editable'] -%}
+{% set commands = ['python -m pip install --upgrade pip'] -%}
+{% if settings.install == 'editable' or settings.has_dependency_groups -%}
+{% set commands = commands + ['python -m pip install' ~ (' --editable .' if settings.install == 'editable' else '') ~ (' --group dev' if settings.has_dependency_groups else '')] -%}
+{% endif -%}
+{% endif -%}
+{{ commands | to_json }}
+{%- endmacro %}

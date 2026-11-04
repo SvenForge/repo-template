@@ -86,6 +86,10 @@ gitlab:
       pages_url=gitlab_pages_url,
       development_repository_host=gitlab_inputs.development_repository_host | default(vars.repository_host),
       development_repository_path=gitlab_inputs.development_repository_path | default(vars.repository_path),
+      python_setup_commands=gitlab_inputs.python_setup_commands | default([
+        'python -m pip install --upgrade pip',
+        'python -m pip install' ~ (' --editable .' if vars.has_python_distribution else '') ~ ' --group dev',
+      ]),
     ) -%}
     vars: {{ vars | to_json }}
     files:

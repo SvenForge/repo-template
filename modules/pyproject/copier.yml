@@ -9,6 +9,8 @@ pyproject_defaults:
     name: my-project
     version: '0.0.0'
     python_version: '3.12'
+    package_manager: uv
+    uv_version: '0.13.7'
     readme: ''
     license: ''
     license_files: []
@@ -24,6 +26,16 @@ pyproject_inputs:
   default: {}
 
 # Module Questions
+python_package_manager:
+  type: str
+  help: "[Pyproject] Which Python package manager should integrations use?"
+  qmark: "🐍"
+  choices:
+    uv (project environment and lockfile): uv
+    pip (selected Python environment): pip
+  default: "{{ pyproject_inputs.package_manager | default(pyproject_defaults.package_manager) }}"
+  when: "{{ pyproject_inputs.enabled | default(pyproject_defaults.enabled) }}"
+
 python_version:
   type: str
   help: "[Pyproject] What is the minimum required Python version?"
@@ -41,13 +53,24 @@ pyproject:
   when: false
   default: |
     {%- set vars = dict(pyproject_defaults, **pyproject_inputs) -%}
-    {%- set vars = dict(vars, python_version=python_version) -%}
+    {%- set vars = dict(vars, python_version=python_version, package_manager=python_package_manager) -%}
+    {%- set module_path = module_paths['pyproject'] ~ '/' if module_paths is defined else '' -%}
+    {%- import module_path ~ 'fragments/managers/' ~ vars.package_manager ~ '.jinja' as manager -%}
+    {%- set vars = dict(vars,
+      setup_commands=manager.setup(vars) | from_json,
+      ci_setup_commands=manager.setup(vars, locked=true) | from_json,
+      environment_python=manager.environment_python,
+    ) -%}
     vars: {{ vars | to_json }}
     files:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
       - path: pyproject.toml
         template: files/pyproject.toml.jinja
+      {%- for file in manager.files %}
+      - path: {{ file.path }}
+        template: {{ file.template }}
+      {%- endfor %}
       {%- endif %}
       {%- endfilter %}
     contributions:
@@ -55,17 +78,25 @@ pyproject:
       {%- if vars.enabled %}
       - target: pyproject.sections
         template: fragments/project.toml.jinja
+      - target: core.gitignore
+        template: fragments/gitignore.jinja
       {%- if vars.has_dependency_groups %}
       - target: pyproject.sections
         template: fragments/dependency.toml.jinja
       {%- endif %}
       {%- if vars.install in ['dependencies', 'editable'] %}
+      - target: core.readme.development
+        template: fragments/readme.development.md.jinja
       - target: codex.setup
         template: fragments/setup.sh.jinja
       - target: codex.maintenance
         template: fragments/setup.sh.jinja
       - target: devcontainer.postCreateCommand
         template: fragments/devcontainer.postCreateCommand.json.jinja
+      {%- if vars.environment_python %}
+      - target: devcontainer.settings
+        template: fragments/devcontainer.settings.json.jinja
+      {%- endif %}
       {%- endif %}
       {%- endif %}
       {%- endfilter %}

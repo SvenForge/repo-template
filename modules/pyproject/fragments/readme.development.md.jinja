@@ -1,0 +1,22 @@
+Automation uses `{{ pyproject.vars.package_manager }}`. Both setup options below use the dependencies in `pyproject.toml`.
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/):
+
+```shell
+uv sync{% if pyproject.vars.install == 'dependencies' %} --no-install-project{% endif %}
+```
+
+Use `uv run <command>` for checks, or activate `.venv` first. Review and commit `uv.lock` before running uv-based CI. After changing dependencies, run `uv sync` again and commit the updated lockfile. Use `uv lock --upgrade` to deliberately upgrade locked versions.
+
+With plain Python/pip, activate a virtual environment (or your Conda/mamba environment), then run:
+
+```shell
+python -m pip install --upgrade pip
+{% if pyproject.vars.install == 'editable' or pyproject.vars.has_dependency_groups -%}
+python -m pip install{% if pyproject.vars.install == 'editable' %} --editable .{% endif %}{% if pyproject.vars.has_dependency_groups %} --group dev{% endif %}
+{% endif -%}
+```
+
+Run checks with that environment's tools. Dependency groups require pip 25.1 or newer; pip does not consume `uv.lock`. Activation within a setup script does not carry over to later shells or agent commands.
+
+_TODO: List the project's checks and any additional setup._

@@ -24,7 +24,8 @@ from ..support import VariableCase, VariablesCheck
                     ],
                     'devcontainer': {'vars': {'image': 'mcr.microsoft.com/devcontainers/python:3-3.12-bookworm'}},
                     'sphinx': {'vars': {'api_packages': ['test_my_repository']}},
-                    'gitlab': {'vars': {'pipeline': ['python', 'sphinx']}},
+                    'pyproject': {'vars': {'package_manager': 'uv'}},
+                    'gitlab': {'vars': {'pipeline': ['python', 'sphinx'], 'python_setup_commands': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}},
                     'agents': {'files': [], 'contributions': []},
                     'claude': {'files': [], 'contributions': []},
                 },
@@ -41,6 +42,7 @@ from ..support import VariableCase, VariablesCheck
                     'contributions': [
                         {'target': 'pyproject.sections', 'template': 'modules/pyproject/fragments/project.toml.jinja'},
                         {'target': 'pyproject.sections', 'template': 'modules/pyproject/fragments/dependency.toml.jinja'},
+                        {'target': 'core.gitignore', 'template': 'modules/pyproject/fragments/gitignore.jinja'},
                     ],
                     'gitlab': {'vars': {'python_enabled': False, 'has_python_distribution': False, 'pipeline': ['sphinx']}},
                 },

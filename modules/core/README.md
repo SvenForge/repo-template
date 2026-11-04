@@ -76,10 +76,11 @@ Location calculation supports common HTTPS, `ssh://git@host/group/project.git`, 
 
 | Target | Destination | Fragment contract |
 | --- | --- | --- |
+| `core.readme.development` | README Development section, after any development-repository link. | Nonempty Markdown blocks, separated by blank lines. An empty slot produces a customization TODO. |
 | `core.readme.documentation` | README Documentation section. | Nonempty Markdown blocks, separated by blank lines. An empty slot produces a customization TODO. Preserve the surrounding toctree markers when adapting the README. |
 | `core.gitignore` | `.gitignore`. | Complete ignore-pattern/comment lines, separated by blank lines before a project customization heading. |
 
-Both targets preserve aggregate contribution order and require their receiving files to be generated.
+All targets preserve aggregate contribution order and require their receiving files to be generated.
 
 ### Emitted contributions
 

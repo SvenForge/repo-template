@@ -34,7 +34,9 @@
                 "telemetry.telemetryLevel": "off",
                 "workbench.enableExperiments": false,
                 "telemetry.feedback.enabled": false,
-                "terminal.integrated.defaultProfile.linux": "bash"
+                "terminal.integrated.defaultProfile.linux": "bash"{% if contributions | selectattr('target', 'equalto', 'devcontainer.settings') | list %},
+                {{- render_contributions('devcontainer.settings', 16) }}
+                {%- endif %}
             }
         }
     }

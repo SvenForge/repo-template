@@ -10,6 +10,8 @@ There are no module questions. Configure the image through the module input.
 
 Review the image and contributed configuration, then open the generated project in a tool supporting the [Development Container specification](https://containers.dev/). The configuration imports the host's Git identity, marks the workspace safe for Git, and runs contributed setup commands. Customize it for additional system tools or project needs, and document the project's checks in its README.
 
+For Python, follow the generated README or [environment guide][pyproject-guide]. The uv integration installs into `.venv` and selects its interpreter for the editor; use `uv run` or activate that environment in each terminal. The pip integration uses the selected Python environment.
+
 ## Reuse reference
 
 Supply `devcontainer_inputs` after including the module. See the [module guide][module-guide] for precedence, path rules, and manifest conventions.
@@ -45,6 +47,7 @@ Fields in `devcontainer.vars`:
 | `devcontainer.mounts` | `mounts` array. | JSON items describing mounts. |
 | `devcontainer.postCreateCommand` | `postCreateCommand` object. | Named JSON command members. |
 | `devcontainer.extensions` | `customizations.vscode.extensions` array. | JSON extension-ID string items. |
+| `devcontainer.settings` | `customizations.vscode.settings` object, after the built-in settings. | JSON editor-setting members; use names distinct from the built-in settings and other contributions. |
 
 All slots are in `devcontainer.json`. Each fragment must contain valid, nonempty JSON members/items without enclosing containers or trailing commas. The receiver adds indentation and commas between fragments in aggregate order. Use distinct member names for contributions to the same object. Setup-command execution order should not depend on textual fragment order.
 
@@ -56,3 +59,4 @@ All slots are in `devcontainer.json`. Each fragment must contain valid, nonempty
 
 <!-- module-docs-links -->
 [module-guide]: ../../doc/module-guide.md
+[pyproject-guide]: ../pyproject/README.md

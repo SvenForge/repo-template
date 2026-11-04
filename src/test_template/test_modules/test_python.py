@@ -94,7 +94,7 @@ def test_pytest(check_template: TemplateCheck, case: RenderCase) -> None:
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(parse=tomllib.loads, expected={'tool': {'ruff': {'src': ['src'], 'line-length': 200}}}), id='ruff-settings'),
+        pytest.param(RenderCase(parse=tomllib.loads, expected={'tool': {'ruff': {'src': ['src'], 'exclude': ['.venv'], 'line-length': 200}}}), id='ruff-settings'),
     ],
 )
 def test_ruff(check_template: TemplateCheck, case: RenderCase) -> None:
@@ -167,7 +167,7 @@ def test_dev_dependencies(check_template: TemplateCheck, case: RenderCase) -> No
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(contains=('__pycache__/', '.venv', '.pytest_cache/')), id='python-artifacts'),
+        pytest.param(RenderCase(contains=('__pycache__/', 'venv/', '.pytest_cache/')), id='python-artifacts'),
     ],
 )
 def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:

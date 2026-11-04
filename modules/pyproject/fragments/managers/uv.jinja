@@ -1,0 +1,18 @@
+{% set environment_python = '.venv/bin/python' %}
+{% set files = [{'path': '.python-version', 'template': 'files/python-version.jinja'}] %}
+
+{% macro setup(settings, locked=false) -%}
+{% set commands = [] -%}
+{% if settings.install in ['dependencies', 'editable'] -%}
+{% set version = settings.uv_version | replace("'", "'\"'\"'") -%}
+{% set commands = ["python -m pip install 'uv==" ~ version ~ "'"] -%}
+{% if locked -%}
+{% set commands = commands + ["test -f uv.lock || { echo 'Missing uv.lock; run uv sync locally and commit the lockfile before CI.' >&2; exit 1; }"] -%}
+{% endif -%}
+{% set commands = commands + ['uv sync' ~ (' --locked' if locked else '') ~ (' --no-install-project' if settings.install == 'dependencies' else '')] -%}
+{% if locked -%}
+{% set commands = commands + ['. .venv/bin/activate'] -%}
+{% endif -%}
+{% endif -%}
+{{ commands | to_json }}
+{%- endmacro %}
