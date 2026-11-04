@@ -8,8 +8,7 @@
 {% include contribution.template %}
 {%- endfilter %}
 {%- else %}
-    - python -m pip install --upgrade pip
-    - {{ ('python -m pip install' ~ (' --editable .' if gitlab.vars.has_python_distribution else '') ~ ' --group dev') | to_json }}
+    []
 {%- endfor %}
 
 sphinx:build:

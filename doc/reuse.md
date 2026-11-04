@@ -128,8 +128,6 @@ copier copy --defaults . ../generated-project
 
 ## Reuse module documentation
 
-For Python integrations, the [pyproject module](../modules/pyproject/README.md) contributes setup commands to the Codex, Dev Container, and GitLab receivers. The same CI fragment targets `gitlab.python.before_script` and `gitlab.sphinx.before_script`; no command input wiring is needed. Register the module path so its manager helpers also resolve when mounted as a submodule.
-
 The module README files are canonical Markdown pages beside their source. A host can include a selected page from its pinned submodule using MyST, without copying its contents or importing all upstream pages.
 
 For a host page at `doc/agents.md` with the submodule at `vendor/repo-template`, use:

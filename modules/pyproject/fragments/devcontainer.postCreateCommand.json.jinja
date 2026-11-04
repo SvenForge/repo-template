@@ -1,2 +1,4 @@
-{% import module_paths['pyproject'] ~ '/fragments/managers/' ~ pyproject.vars.package_manager ~ '.jinja' as manager -%}
-"setupPython": {{ ('set -eu; ' ~ (manager.setup(pyproject.vars) | from_json | join('; '))) | to_json }}
+{% set setup -%}
+{% include module_paths['pyproject'] ~ '/fragments/setup.sh.jinja' -%}
+{% endset -%}
+"setupPython": {{ ('set -eu; ' ~ (setup.splitlines() | join('; '))) | to_json }}

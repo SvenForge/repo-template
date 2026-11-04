@@ -1,4 +1,8 @@
-{% import module_paths['pyproject'] ~ '/fragments/managers/' ~ pyproject.vars.package_manager ~ '.jinja' as manager -%}
-{% for command in manager.setup(pyproject.vars, locked=true) | from_json -%}
+{% set setup -%}
+{% with locked=true -%}
+{% include module_paths['pyproject'] ~ '/fragments/setup.sh.jinja' -%}
+{% endwith -%}
+{% endset -%}
+{% for command in setup.splitlines() -%}
 - {{ command | to_json }}
 {% endfor -%}

@@ -13,7 +13,6 @@ GITLAB_CONTEXT = module_context(
     copier_version='9.17.2',
     python_version='3.13',
     python_tools=['pytest', 'ruff', 'mypy'],
-    has_python_distribution=True,
     pages_url='https://group.gitlab.io/widget/',
 )
 CONTRIBUTED_CONTEXT = {
@@ -113,7 +112,7 @@ def test_demo_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
                 context=GITLAB_CONTEXT,
                 parse=yaml.safe_load,
                 expected={
-                    '.python:base': {'image': 'python:3.13-bookworm', 'before_script': ['python -m pip install --upgrade pip', 'python -m pip install --editable . --group dev']},
+                    '.python:base': {'image': 'python:3.13-bookworm', 'before_script': []},
                     'python:pytest': {'script': ['pytest']},
                     'python:ruff': {'script': ['ruff check --output-format=gitlab --output-file=ruff-code-quality.json']},
                     'python:mypy': {
@@ -145,7 +144,7 @@ def test_python_pipeline(check_template: TemplateCheck, case: RenderCase) -> Non
                 context=GITLAB_CONTEXT,
                 parse=yaml.safe_load,
                 expected={
-                    '.sphinx:base': {'before_script': ['python -m pip install --upgrade pip', 'python -m pip install --editable . --group dev']},
+                    '.sphinx:base': {'before_script': []},
                     'sphinx:build': {'script': ["make -C doc/sphinx html SPHINXOPTS='-W --keep-going'"]},
                     'sphinx:pages': {'pages': {'publish': 'doc/sphinx/_build/html'}, 'needs': [{'job': 'sphinx:build', 'artifacts': True}]},
                 },

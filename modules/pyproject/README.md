@@ -109,11 +109,9 @@ All preserve aggregate contribution order. The last two targets exist only when 
 | `devcontainer.postCreateCommand` | Enabled and install mode is `dependencies` or `editable`. | Named JSON installation command member, without an enclosing object or trailing comma. |
 | `gitlab.python.before_script` | Enabled and install mode is `dependencies` or `editable`. | YAML command sequence items for CI bootstrap, installation, and interpreter activation. |
 | `gitlab.sphinx.before_script` | The same installation condition. | The same CI fragment, reused for documentation jobs. |
-| `devcontainer.settings` | Installation enabled and the manager supplies `environment_python`. | JSON interpreter-setting member without an enclosing object or trailing comma. |
+| `devcontainer.settings` | Installation enabled and uv selected. | JSON interpreter-setting member without an enclosing object or trailing comma. |
 
 Keep `has_dependency_groups` aligned with dependency contributions. Setup behavior is supplied through contributions rather than command output variables or consumer inputs. The CI fragment is registered for both Python and Sphinx receivers; external contributions require matching receivers in the host.
-
-Manager-specific behavior lives in `fragments/managers/<name>.jinja`. Each helper exports `files`, `environment_python`, and `setup(settings, locked=false)`, which returns a JSON array of shell commands for this module's fragments to render in the receiving format. Add a named choice and helper to support another manager; keep manager-specific settings there. Consumers receive contributions and do not branch on uv versus pip. The standalone module resolves helpers locally; hosts use the registered `module_paths['pyproject']` path.
 
 <!-- module-docs-links -->
 [module-guide]: ../../doc/module-guide.md

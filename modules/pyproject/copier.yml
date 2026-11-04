@@ -54,18 +54,16 @@ pyproject:
   default: |
     {%- set vars = dict(pyproject_defaults, **pyproject_inputs) -%}
     {%- set vars = dict(vars, python_version=python_version, package_manager=python_package_manager) -%}
-    {%- set module_path = module_paths['pyproject'] ~ '/' if module_paths is defined else '' -%}
-    {%- import module_path ~ 'fragments/managers/' ~ vars.package_manager ~ '.jinja' as manager -%}
     vars: {{ vars | to_json }}
     files:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
       - path: pyproject.toml
         template: files/pyproject.toml.jinja
-      {%- for file in manager.files %}
-      - path: {{ file.path }}
-        template: {{ file.template }}
-      {%- endfor %}
+      {%- if vars.package_manager == 'uv' %}
+      - path: .python-version
+        template: files/python-version.jinja
+      {%- endif %}
       {%- endif %}
       {%- endfilter %}
     contributions:
@@ -90,7 +88,7 @@ pyproject:
         template: fragments/gitlab.before_script.yml.jinja
       - target: gitlab.sphinx.before_script
         template: fragments/gitlab.before_script.yml.jinja
-      {%- if manager.environment_python %}
+      {%- if vars.package_manager == 'uv' %}
       - target: devcontainer.settings
         template: fragments/devcontainer.settings.json.jinja
       {%- endif %}
