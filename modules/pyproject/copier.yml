@@ -79,9 +79,9 @@ pyproject:
       - target: core.readme.development
         template: fragments/readme.development.md.jinja
       - target: codex.setup
-        template: fragments/setup.sh.jinja
+        template: fragments/setup-{{ vars.package_manager }}.sh.jinja
       - target: codex.maintenance
-        template: fragments/setup.sh.jinja
+        template: fragments/setup-{{ vars.package_manager }}.sh.jinja
       - target: devcontainer.postCreateCommand
         template: fragments/devcontainer.postCreateCommand.json.jinja
       - target: gitlab.python.before_script

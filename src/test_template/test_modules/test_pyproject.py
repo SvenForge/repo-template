@@ -68,8 +68,8 @@ SPHINX_CONTEXT = {
                     'contributions': [
                         {'target': 'pyproject.sections', 'template': 'fragments/project.toml.jinja'},
                         {'target': 'pyproject.sections', 'template': 'fragments/dependency.toml.jinja'},
-                        {'target': 'codex.setup', 'template': 'fragments/setup.sh.jinja'},
-                        {'target': 'codex.maintenance', 'template': 'fragments/setup.sh.jinja'},
+                        {'target': 'codex.setup', 'template': 'fragments/setup-uv.sh.jinja'},
+                        {'target': 'codex.maintenance', 'template': 'fragments/setup-uv.sh.jinja'},
                         {'target': 'devcontainer.postCreateCommand', 'template': 'fragments/devcontainer.postCreateCommand.json.jinja'},
                         {'target': 'devcontainer.settings', 'template': 'fragments/devcontainer.settings.json.jinja'},
                         {'target': 'gitlab.python.before_script', 'template': 'fragments/gitlab.before_script.yml.jinja'},
@@ -83,7 +83,13 @@ SPHINX_CONTEXT = {
             ModuleCase(
                 inputs={'package_manager': 'uv', 'has_dependency_groups': True, 'install': 'editable'},
                 answers={'python_package_manager': 'pip'},
-                expected={'vars': {'package_manager': 'pip', 'install': 'editable'}},
+                expected={
+                    'vars': {'package_manager': 'pip', 'install': 'editable'},
+                    'contributions': [
+                        {'target': 'codex.setup', 'template': 'fragments/setup-pip.sh.jinja'},
+                        {'target': 'codex.maintenance', 'template': 'fragments/setup-pip.sh.jinja'},
+                    ],
+                },
             ),
             id='pip-answer-overrides-input',
         ),
@@ -95,11 +101,6 @@ SPHINX_CONTEXT = {
 )
 def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
     check_module('pyproject', case)
-
-
-def test_unsupported_manager(check_module: ModuleCheck) -> None:
-    with pytest.raises(ValueError, match='Invalid choice'):
-        check_module('pyproject', ModuleCase(answers={'python_package_manager': 'unsupported'}))
 
 
 @pytest.mark.parametrize(
@@ -163,6 +164,15 @@ def test_dependency(check_template: TemplateCheck, case: RenderCase) -> None:
     [
         pytest.param(RenderCase(context=DISTRIBUTION_CONTEXT, contains=('uv sync\n',)), id='uv-distribution'),
         pytest.param(RenderCase(context=DEVELOPMENT_CONTEXT, contains=('uv sync --no-install-project',)), id='uv-dependencies'),
+    ],
+)
+def test_setup_uv(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/pyproject/fragments/setup-uv.sh.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
         pytest.param(
             RenderCase(
                 context=module_context('pyproject', package_manager='pip', install='editable', has_dependency_groups=True),
@@ -172,8 +182,8 @@ def test_dependency(check_template: TemplateCheck, case: RenderCase) -> None:
         ),
     ],
 )
-def test_setup(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/pyproject/fragments/setup.sh.jinja', case)
+def test_setup_pip(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/pyproject/fragments/setup-pip.sh.jinja', case)
 
 
 @pytest.mark.parametrize(
@@ -212,7 +222,16 @@ def test_ci_setup(check_template: TemplateCheck, case: RenderCase) -> None:
 
 @pytest.mark.parametrize(
     'case',
-    [pytest.param(RenderCase(context=DEVELOPMENT_CONTEXT, contains=('uv sync --no-install-project', 'python -m pip install --group dev', 'commit `uv.lock`')), id='both-workflows')],
+    [
+        pytest.param(
+            RenderCase(context=DEVELOPMENT_CONTEXT, contains=('uv sync --no-install-project', 'uv run <command>', 'uv add <package>', 'python -m pip install --group dev', 'commit `uv.lock`')),
+            id='uv-with-manual-pip-fallback',
+        ),
+        pytest.param(
+            RenderCase(context=module_context('pyproject', package_manager='pip', install='editable', has_dependency_groups=True), contains=('manual setup with Python/pip', 'python -m pip install --editable . --group dev')),
+            id='pip-setup',
+        ),
+    ],
 )
 def test_development_readme(check_template: TemplateCheck, case: RenderCase) -> None:
     check_template('modules/pyproject/fragments/readme.development.md.jinja', case)

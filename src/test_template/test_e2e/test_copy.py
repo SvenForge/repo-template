@@ -75,7 +75,7 @@ from ..support import TemplateCase
                     'AGENTS.md': ('## GitLab development workflow', '[gitlab.example.com/team/widget](https://gitlab.example.com/team/widget)'),
                     'CLAUDE.md': ('@AGENTS.md',),
                     'LICENSE.md': (),
-                    'README.md': ('# [Widget](https://gitlab.com/example/widget.git)', '[GitLab Pages](https://example.gitlab.io/widget/)', '[development repository](https://gitlab.example.com/team/widget)'),
+                    'README.md': ('# [Widget](https://gitlab.com/example/widget.git)', '[GitLab Pages](https://example.gitlab.io/widget/)', '[development repository](https://gitlab.example.com/team/widget)', 'python -m pip install --editable . --group dev'),
                     'copier.yml': ('_subdirectory: template', '!include modules/custom/copier.yml'),
                     'doc/api.md': ('sphinx/_apidoc/acme_widget/modules',),
                     'doc/architecture.md': (),

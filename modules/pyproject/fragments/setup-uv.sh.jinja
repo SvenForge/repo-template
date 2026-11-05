@@ -1,0 +1,5 @@
+python -m pip install 'uv=={{ pyproject.vars.uv_version | replace("'", "'\"'\"'") }}'
+uv sync{{ ' --locked' if locked | default(false) else '' }}{{ ' --no-install-project' if pyproject.vars.install == 'dependencies' else '' }}
+{% if locked | default(false) -%}
+. .venv/bin/activate
+{% endif -%}

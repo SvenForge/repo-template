@@ -1,6 +1,6 @@
 # Pyproject
 
-Generate `pyproject.toml`, select the Python version and package manager, and contribute installation commands. Host inputs supply project metadata, dependency-group availability, and installation policy. A dependency-only setup works without application scaffolding.
+Generate `pyproject.toml`, choose the Python version and package manager, and provide development setup. Supports installable packages and projects that need only dependencies.
 
 ## Questions and choices
 
@@ -11,36 +11,13 @@ Generate `pyproject.toml`, select the Python version and package manager, and co
 
 ## After generation
 
-Review project metadata and dependencies in `pyproject.toml`. Both managers use its standard dependency declarations and the existing build backend.
+Review project metadata and dependencies in `pyproject.toml`, then follow the generated README's development instructions.
 
-| Task | uv | Plain Python/pip |
-| --- | --- | --- |
-| Install dependencies | Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run `uv sync`. For dependency-only installation, add `--no-install-project`. | Activate a virtual environment, or your existing Conda/mamba environment. Run `python -m pip install --group dev` when the group exists, adding `--editable .` for an installable distribution. |
-| Run checks | Use `uv run <command>`, or activate `.venv` and run the command. | Run the command with the activated environment's tools. |
-| Change dependencies | Edit `pyproject.toml` or use `uv add` / `uv add --dev`, then sync and review the lockfile. Use `uv lock --upgrade` for deliberate upgrades. | Edit `pyproject.toml` and repeat the applicable installation command. |
-| CI | Commit a current `uv.lock`; CI contributions run `uv sync --locked` and activate `.venv`. | CI contributions install with pip; no uv installation or lockfile is needed. |
+With uv selected, [install uv](https://docs.astral.sh/uv/getting-started/installation/) and run `uv sync`, adding `--no-install-project` for dependency-only setup. Run checks with `uv run <command>`. Review and commit the generated `uv.lock` before the first pipeline and after dependency changes; CI uses `uv sync --locked`. See [working on projects](https://docs.astral.sh/uv/guides/projects/) for dependency management.
 
-Pip dependency groups require pip 25.1 or newer; use `python -m pip install --upgrade pip` in the selected environment if needed. Pip does not read `uv.lock`, so it can resolve different versions from the same declarations. See [pip dependency groups](https://pip.pypa.io/en/stable/user_guide/#dependency-groups).
+With pip selected, activate a virtual environment or an existing Conda/mamba environment. Upgrade pip, then install with `python -m pip install --group dev` when the group exists, adding `--editable .` for an installable package. Run checks from that environment. [Dependency groups](https://pip.pypa.io/en/stable/user_guide/#dependency-groups) require pip 25.1 or newer.
 
-In uv mode, `.python-version` selects the development interpreter's major/minor version; `requires-python` remains the minimum supported version. The project environment is `.venv/`. Editable installation applies when the host requests an installable distribution; dependency-only projects need no build system. Keep Conda/system environments separate from uv's project environment.
-
-Run the first sync after customization, review and commit the resulting `uv.lock`, and keep it current when dependencies change. Copier does not generate a lockfile or install dependencies during rendering. CI fails for a missing or stale lock instead of updating it. Local setup/refresh can create or update the lock; unchanged declarations retain locked versions. See [uv locking and syncing](https://docs.astral.sh/uv/concepts/projects/sync/).
-
-Generated integrations install uv at the configured `uv_version` outside the project environment before syncing. Dev Container tooling selects the project interpreter in uv mode. Activation inside a setup subprocess does not persist into later shells or agent commands; use `uv run` or activate the environment in each shell.
-
-### Optional environment definitions
-
-Most projects need only the root `pyproject.toml`, `uv.lock`, `.venv/`, and `dev` group. Additional compatible tool sets can use named dependency groups in the same project; these groups share one resolution.
-
-Use `env/<name>/` for optional environment definitions:
-
-| Environment | Definition and setup |
-| --- | --- |
-| Independent Python dependencies/interpreter | A standalone `pyproject.toml` and `uv.lock`; run `uv sync --project env/<name>`. Add a path dependency on the root project if needed. |
-| Legacy pip or Conda/mamba | Existing `requirements.txt` or `environment.yml` and the environment's native setup commands. |
-| Container | A `Dockerfile` or `compose.yaml`, with the chosen Python setup inside the container. |
-
-The standard Python ignore patterns include `env/`. If you keep definitions there, adjust your project's `.gitignore` to track the intended files while keeping disposable environments ignored. uv also creates an internal `.gitignore` in its `.venv`. The template does not create or discover an environment hierarchy. Independent variants need separate projects rather than a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/#when-not-to-use-workspaces), whose packages share a lockfile. Native Conda/mamba integration and automatic named-environment selection are separate work.
+The generated README always includes manual pip setup as a fallback. Copier does not install dependencies or create a lockfile during generation.
 
 ## Reuse reference
 
@@ -103,7 +80,7 @@ All preserve aggregate contribution order. The last two targets exist only when 
 | --- | --- | --- |
 | `pyproject.sections` | Enabled. | Project metadata TOML section. |
 | `pyproject.sections` | Enabled and `has_dependency_groups` is true. | Dependency-group TOML section containing its own receiving targets. |
-| `core.readme.development` | Enabled and install mode is `dependencies` or `editable`. | Setup instructions for both uv and pip, naming the selected automation policy. |
+| `core.readme.development` | Enabled and install mode is `dependencies` or `editable`. | Setup instructions for the selected manager, plus manual pip setup. |
 | `codex.setup` | Enabled and install mode is `dependencies` or `editable`. | Bash package/dependency installation statements. |
 | `codex.maintenance` | Enabled and install mode is `dependencies` or `editable`. | The same installation statements for refresh. |
 | `devcontainer.postCreateCommand` | Enabled and install mode is `dependencies` or `editable`. | Named JSON installation command member, without an enclosing object or trailing comma. |

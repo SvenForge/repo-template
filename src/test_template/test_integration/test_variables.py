@@ -64,8 +64,8 @@ from ..support import VariableCase, VariablesCheck
                     'sphinx': {'vars': {'needs': True, 'api_packages': []}},
                     'devcontainer': {'vars': {'image': 'mcr.microsoft.com/devcontainers/python:3-3.13-bookworm'}},
                     'contributions': [
-                        {'target': 'codex.setup', 'template': 'modules/pyproject/fragments/setup.sh.jinja'},
-                        {'target': 'codex.maintenance', 'template': 'modules/pyproject/fragments/setup.sh.jinja'},
+                        {'target': 'codex.setup', 'template': 'modules/pyproject/fragments/setup-uv.sh.jinja'},
+                        {'target': 'codex.maintenance', 'template': 'modules/pyproject/fragments/setup-uv.sh.jinja'},
                         {'target': 'devcontainer.postCreateCommand', 'template': 'modules/pyproject/fragments/devcontainer.postCreateCommand.json.jinja'},
                     ],
                     'gitlab': {'vars': {'python_enabled': False}},
@@ -204,7 +204,7 @@ from ..support import VariableCase, VariablesCheck
                     'contributions': [
                         {'target': 'core.readme.documentation', 'template': 'modules/gitlab/fragments/readme.documentation.md.jinja'},
                         {'target': 'devcontainer.features', 'template': 'modules/codex/fragments/devcontainer.features.json.jinja'},
-                        {'target': 'codex.setup', 'template': 'modules/pyproject/fragments/setup.sh.jinja'},
+                        {'target': 'codex.setup', 'template': 'modules/pyproject/fragments/setup-uv.sh.jinja'},
                         {'target': 'devcontainer.features', 'template': 'modules/claude/fragments/devcontainer.features.json.jinja'},
                     ],
                     'python': {'vars': {'distribution_name': 'acme-widget', 'has_distribution': True}},
