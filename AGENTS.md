@@ -6,14 +6,16 @@
 * Keep changes focused and minimal.
 * Preserve existing style and conventions.
 * Use American English in all files in this repository, unless a specific topic requires another language, such as German.
+* Before adding code or content, check whether removing, reusing, or adapting existing work can achieve the same goal.
+* Keep documentation, issues, merge requests, comments, and other content focused on the intended audience. Explain only what that audience needs and cannot readily infer. Prefer designs that need little explanation.
 
 ## Repository structure
 
 * Consult [Template structure](doc/template-structure.md) for the repository layout.
-* Consult [Module guide](doc/module-guide.md) when adding, changing or reusing modules.
-* Consult [Testing](doc/testing.md) for the test strategy and shared test setup.
+* Before adding, changing, or reusing template modules, you must read and follow [Module guide](doc/module-guide.md).
+* Before adding or changing tests, you must read and follow [Testing](doc/testing.md).
+* Before adding or changing documentation, you must read and follow [Writing documentation](doc/documentation.md). Keep module contracts in `modules/<name>/README.md`.
 * Consult [Choose features](doc/features.md) for user guidance and the module documentation index, and [Reuse modules](doc/reuse.md) for custom templates.
-* Follow [Writing documentation](doc/documentation.md) when adding or changing documentation. Keep module contracts in `modules/<name>/README.md`.
 
 ## GitLab development workflow
 
