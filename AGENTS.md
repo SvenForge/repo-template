@@ -6,6 +6,8 @@
 * Keep changes focused and minimal.
 * Preserve existing style and conventions.
 * Use American English in all files in this repository, unless a specific topic requires another language, such as German.
+* Before adding code or content, check whether removing, reusing, or adapting existing work can achieve the same goal.
+* Keep documentation, issues, merge requests, comments, and other content focused on the intended audience. Explain only what that audience needs and cannot readily infer. Prefer designs that need little explanation.
 
 ## Repository structure
 
