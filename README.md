@@ -18,7 +18,13 @@ The default selection includes Core, Python, Sphinx, GitLab, and Dev Container. 
 
 ### Installation
 
-You need Git and Python 3.12 or newer. Install Copier 9.17 or newer:
+You need Git and Python 3.12 or newer. Install Copier 9.17 or newer with [uv](https://docs.astral.sh/uv/getting-started/installation/):
+
+```shell
+uv tool install "copier>=9.17"
+```
+
+Or install it with plain Python/pip:
 
 ```shell
 python -m pip install "copier>=9.17"

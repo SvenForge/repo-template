@@ -15,7 +15,6 @@ gitlab_defaults:
     python_enabled: false
     python_tools: []
     python_version: '3.12'
-    has_python_distribution: false
     sphinx_enabled: false
 
 # Module Inputs

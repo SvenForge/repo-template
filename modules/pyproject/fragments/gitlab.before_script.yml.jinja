@@ -1,0 +1,8 @@
+{% set setup -%}
+{% with locked=true -%}
+{% include module_paths['pyproject'] ~ '/fragments/setup-' ~ pyproject.vars.package_manager ~ '.sh.jinja' -%}
+{% endwith -%}
+{% endset -%}
+{% for command in setup.splitlines() -%}
+- {{ command | to_json }}
+{% endfor -%}

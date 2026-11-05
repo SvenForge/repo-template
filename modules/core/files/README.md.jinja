@@ -19,7 +19,14 @@ _TODO: Show a minimal usage example and the expected result._
 Use the [development repository]({{ development_url }}) to obtain development changes and contribute branches.
 
 {% endif -%}
+{% for contribution in contributions | selectattr('target', 'equalto', 'core.readme.development') -%}
+{% filter trim('\r\n') -%}
+{% include contribution.template %}
+{%- endfilter %}
+{{ '\n' if not loop.last else '' -}}
+{% else -%}
 _TODO: Explain development setup and how to run checks._
+{% endfor %}
 
 ## Documentation
 

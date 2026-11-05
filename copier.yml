@@ -191,7 +191,6 @@ gitlab_inputs:
     python_enabled: {{ python.vars.enabled }}
     python_tools: {{ python.vars.tools | to_json }}
     python_version: {{ pyproject.vars.python_version | to_json }}
-    has_python_distribution: {{ python.vars.has_distribution }}
     sphinx_enabled: {{ sphinx.vars.enabled }}
 
 ---

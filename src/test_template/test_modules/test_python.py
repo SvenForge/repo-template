@@ -94,7 +94,7 @@ def test_pytest(check_template: TemplateCheck, case: RenderCase) -> None:
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(parse=tomllib.loads, expected={'tool': {'ruff': {'src': ['src'], 'line-length': 200}}}), id='ruff-settings'),
+        pytest.param(RenderCase(parse=tomllib.loads, expected={'tool': {'ruff': {'src': ['src'], 'exclude': ['.venv'], 'line-length': 200}}}), id='ruff-settings'),
     ],
 )
 def test_ruff(check_template: TemplateCheck, case: RenderCase) -> None:

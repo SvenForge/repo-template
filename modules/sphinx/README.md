@@ -14,7 +14,13 @@ Generate project documentation with Sphinx and MyST Markdown, with optional API 
 
 Replace the TODO in `doc/notes.md` and write content for any selected Needs pages. Review API package selection and documentation metadata. Keep README toctree markers when using the README as the landing page; the index also works without a README.
 
-Install the host's documentation dependencies, for example `python -m pip install --group dev` when that group is supplied, adding `--editable .` for an installable distribution. Build with:
+Install the host's documentation dependencies using its selected package manager. With uv, run `uv sync`, then build with:
+
+```shell
+uv run make -C doc/sphinx html SPHINXOPTS='-W --keep-going'
+```
+
+With pip, activate the environment and run `python -m pip install --group dev` when that group is supplied, adding `--editable .` for an installable distribution. Build with:
 
 ```shell
 make -C doc/sphinx html SPHINXOPTS='-W --keep-going'

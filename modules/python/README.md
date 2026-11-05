@@ -13,7 +13,14 @@ Set up an optional import package, tests, and selected Python code checks. Host 
 
 ## After generation
 
-Add production code and meaningful tests to the generated `src/` packages. Review the tool configuration and development dependencies supplied by the host. For a generated `dev` group, install with `python -m pip install --group dev`; add `--editable .` when an installable distribution is configured. Run the selected tools, for example `python -m pytest`, `ruff check`, and `mypy`. Keep the project's README current with its actual setup and checks.
+Add production code and meaningful tests to the generated `src/` packages. Review the tool configuration and development dependencies supplied by the host. Use the host's selected package manager:
+
+| Workflow | Setup and selected checks |
+| --- | --- |
+| uv | `uv sync`, then `uv run python -m pytest`, `uv run ruff check`, and/or `uv run mypy`. |
+| Python/pip | In an activated environment, `python -m pip install --group dev`, adding `--editable .` for a distribution; then `python -m pytest`, `ruff check`, and/or `mypy`. |
+
+Keep the project's README current with its actual setup and checks.
 
 ## Reuse reference
 

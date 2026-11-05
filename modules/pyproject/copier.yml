@@ -9,6 +9,8 @@ pyproject_defaults:
     name: my-project
     version: '0.0.0'
     python_version: '3.12'
+    package_manager: uv
+    uv_version: '0.13.7'
     readme: ''
     license: ''
     license_files: []
@@ -24,6 +26,16 @@ pyproject_inputs:
   default: {}
 
 # Module Questions
+python_package_manager:
+  type: str
+  help: "[Pyproject] Which Python package manager should integrations use?"
+  qmark: "🐍"
+  choices:
+    uv (project environment and lockfile): uv
+    pip (selected Python environment): pip
+  default: "{{ pyproject_inputs.package_manager | default(pyproject_defaults.package_manager) }}"
+  when: "{{ pyproject_inputs.enabled | default(pyproject_defaults.enabled) }}"
+
 python_version:
   type: str
   help: "[Pyproject] What is the minimum required Python version?"
@@ -41,13 +53,17 @@ pyproject:
   when: false
   default: |
     {%- set vars = dict(pyproject_defaults, **pyproject_inputs) -%}
-    {%- set vars = dict(vars, python_version=python_version) -%}
+    {%- set vars = dict(vars, python_version=python_version, package_manager=python_package_manager) -%}
     vars: {{ vars | to_json }}
     files:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
       - path: pyproject.toml
         template: files/pyproject.toml.jinja
+      {%- if vars.package_manager == 'uv' %}
+      - path: .python-version
+        template: files/python-version.jinja
+      {%- endif %}
       {%- endif %}
       {%- endfilter %}
     contributions:
@@ -60,12 +76,22 @@ pyproject:
         template: fragments/dependency.toml.jinja
       {%- endif %}
       {%- if vars.install in ['dependencies', 'editable'] %}
+      - target: core.readme.development
+        template: fragments/readme.development.md.jinja
       - target: codex.setup
-        template: fragments/setup.sh.jinja
+        template: fragments/setup-{{ vars.package_manager }}.sh.jinja
       - target: codex.maintenance
-        template: fragments/setup.sh.jinja
+        template: fragments/setup-{{ vars.package_manager }}.sh.jinja
       - target: devcontainer.postCreateCommand
         template: fragments/devcontainer.postCreateCommand.json.jinja
+      - target: gitlab.python.before_script
+        template: fragments/gitlab.before_script.yml.jinja
+      - target: gitlab.sphinx.before_script
+        template: fragments/gitlab.before_script.yml.jinja
+      {%- if vars.package_manager == 'uv' %}
+      - target: devcontainer.settings
+        template: fragments/devcontainer.settings.json.jinja
+      {%- endif %}
       {%- endif %}
       {%- endif %}
       {%- endfilter %}

@@ -1,0 +1,22 @@
+{% if pyproject.vars.package_manager == 'uv' -%}
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then set up the development environment:
+
+```shell
+{{ 'uv sync' ~ (' --no-install-project' if pyproject.vars.install == 'dependencies' else '') }}
+```
+
+Run checks with `uv run <command>`. Manage dependencies with `uv add <package>` and `uv remove <package>`; use `--dev` for development tools. After editing `pyproject.toml` directly, run `uv sync` again. Review and commit `uv.lock` before the first pipeline and after dependency changes; CI uses `uv sync --locked`. See [working on projects](https://docs.astral.sh/uv/guides/projects/) for more commands.
+
+{% endif -%}
+For manual setup with Python/pip, activate a virtual environment (or an existing Conda/mamba environment), then run:
+
+```shell
+python -m pip install --upgrade pip
+{% if pyproject.vars.install == 'editable' or pyproject.vars.has_dependency_groups -%}
+{{ 'python -m pip install' ~ (' --editable .' if pyproject.vars.install == 'editable' else '') ~ (' --group dev' if pyproject.vars.has_dependency_groups else '') }}
+{% endif -%}
+```
+
+Run checks with that environment's tools. After changing dependencies in `pyproject.toml`, repeat the installation command.
+
+_TODO: List the project's checks and any additional setup._

@@ -3,6 +3,7 @@
 import tomllib
 
 import pytest
+import yaml  # type: ignore[import-untyped]
 
 from ..support import ModuleCase, ModuleCheck, RenderCase, TemplateCheck, json_members, module_context
 
@@ -11,6 +12,9 @@ PYPROJECT_VARIABLES = {
     'install': 'none',
     'version': '0.0.0',
     'python_version': '3.13',
+    'package_manager': 'uv',
+    'uv_version': '0.13.7',
+    'has_dependency_groups': True,
     'readme': 'README.md',
     'license': 'MIT',
     'license_files': ['LICENSE.md'],
@@ -45,7 +49,11 @@ SPHINX_CONTEXT = {
         pytest.param(
             ModuleCase(
                 expected={
-                    'files': [{'path': 'pyproject.toml', 'template': 'files/pyproject.toml.jinja'}],
+                    'vars': {'package_manager': 'uv', 'install': 'none'},
+                    'files': [
+                        {'path': 'pyproject.toml', 'template': 'files/pyproject.toml.jinja'},
+                        {'path': '.python-version', 'template': 'files/python-version.jinja'},
+                    ],
                     'contributions': [{'target': 'pyproject.sections', 'template': 'fragments/project.toml.jinja'}],
                 },
             ),
@@ -60,13 +68,30 @@ SPHINX_CONTEXT = {
                     'contributions': [
                         {'target': 'pyproject.sections', 'template': 'fragments/project.toml.jinja'},
                         {'target': 'pyproject.sections', 'template': 'fragments/dependency.toml.jinja'},
-                        {'target': 'codex.setup', 'template': 'fragments/setup.sh.jinja'},
-                        {'target': 'codex.maintenance', 'template': 'fragments/setup.sh.jinja'},
+                        {'target': 'codex.setup', 'template': 'fragments/setup-uv.sh.jinja'},
+                        {'target': 'codex.maintenance', 'template': 'fragments/setup-uv.sh.jinja'},
                         {'target': 'devcontainer.postCreateCommand', 'template': 'fragments/devcontainer.postCreateCommand.json.jinja'},
+                        {'target': 'devcontainer.settings', 'template': 'fragments/devcontainer.settings.json.jinja'},
+                        {'target': 'gitlab.python.before_script', 'template': 'fragments/gitlab.before_script.yml.jinja'},
+                        {'target': 'gitlab.sphinx.before_script', 'template': 'fragments/gitlab.before_script.yml.jinja'},
                     ],
                 },
             ),
             id='dependencies-and-installation',
+        ),
+        pytest.param(
+            ModuleCase(
+                inputs={'package_manager': 'uv', 'has_dependency_groups': True, 'install': 'editable'},
+                answers={'python_package_manager': 'pip'},
+                expected={
+                    'vars': {'package_manager': 'pip', 'install': 'editable'},
+                    'contributions': [
+                        {'target': 'codex.setup', 'template': 'fragments/setup-pip.sh.jinja'},
+                        {'target': 'codex.maintenance', 'template': 'fragments/setup-pip.sh.jinja'},
+                    ],
+                },
+            ),
+            id='pip-answer-overrides-input',
         ),
         pytest.param(
             ModuleCase(inputs={'enabled': False, 'has_dependency_groups': True, 'install': 'dependencies'}, expected={'files': [], 'contributions': []}),
@@ -137,23 +162,76 @@ def test_dependency(check_template: TemplateCheck, case: RenderCase) -> None:
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(context=DISTRIBUTION_CONTEXT, contains=('python -m pip install --editable . --group dev',)), id='distribution-and-tools'),
-        pytest.param(RenderCase(context=DEVELOPMENT_CONTEXT, contains=('python -m pip install --group dev',)), id='dependencies-only'),
-        pytest.param(
-            RenderCase(context={**DISTRIBUTION_CONTEXT, 'contributions': []}, contains=('python -m pip install --editable .',)),
-            id='distribution-only',
-        ),
+        pytest.param(RenderCase(context=DISTRIBUTION_CONTEXT, contains=('uv sync\n',)), id='uv-distribution'),
+        pytest.param(RenderCase(context=DEVELOPMENT_CONTEXT, contains=('uv sync --no-install-project',)), id='uv-dependencies'),
     ],
 )
-def test_setup(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/pyproject/fragments/setup.sh.jinja', case)
+def test_setup_uv(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/pyproject/fragments/setup-uv.sh.jinja', case)
 
 
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(context=DEVELOPMENT_CONTEXT, parse=json_members, contains=('"setupPython"', 'python -m pip install --group dev')), id='dependencies-only'),
+        pytest.param(
+            RenderCase(
+                context=module_context('pyproject', package_manager='pip', install='editable', has_dependency_groups=True),
+                contains=('python -m pip install --editable . --group dev',),
+            ),
+            id='pip-distribution-and-tools',
+        ),
+    ],
+)
+def test_setup_pip(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/pyproject/fragments/setup-pip.sh.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(
+            RenderCase(context=DEVELOPMENT_CONTEXT, parse=json_members, expected={'setupPython': "set -eu; python -m pip install 'uv==0.13.7'; uv sync --no-install-project"}),
+            id='uv-dependencies',
+        ),
     ],
 )
 def test_post_create_command(check_template: TemplateCheck, case: RenderCase) -> None:
     check_template('modules/pyproject/fragments/devcontainer.postCreateCommand.json.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(
+            RenderCase(context=DEVELOPMENT_CONTEXT, parse=yaml.safe_load, expected=["python -m pip install 'uv==0.13.7'", 'uv sync --locked --no-install-project', '. .venv/bin/activate']),
+            id='uv-locked-dependencies',
+        ),
+        pytest.param(
+            RenderCase(
+                context=module_context('pyproject', package_manager='pip', install='editable', has_dependency_groups=True),
+                parse=yaml.safe_load,
+                expected=['python -m pip install --upgrade pip', 'python -m pip install --editable . --group dev'],
+            ),
+            id='pip-editable-project',
+        ),
+    ],
+)
+def test_ci_setup(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/pyproject/fragments/gitlab.before_script.yml.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(
+            RenderCase(context=DEVELOPMENT_CONTEXT, contains=('uv sync --no-install-project', 'uv run <command>', 'uv add <package>', 'python -m pip install --group dev', 'commit `uv.lock`')),
+            id='uv-with-manual-pip-fallback',
+        ),
+        pytest.param(
+            RenderCase(context=module_context('pyproject', package_manager='pip', install='editable', has_dependency_groups=True), contains=('manual setup with Python/pip', 'python -m pip install --editable . --group dev')),
+            id='pip-setup',
+        ),
+    ],
+)
+def test_development_readme(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/pyproject/fragments/readme.development.md.jinja', case)

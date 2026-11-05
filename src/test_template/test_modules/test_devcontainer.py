@@ -37,12 +37,14 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
             RenderCase(
                 context={
                     **CONTAINER_CONTEXT,
+                    'pyproject': {'vars': {'package_manager': 'uv'}},
                     'contributions': [
                         *CONTAINER_CONTEXT['contributions'],
                         {'target': 'devcontainer.features', 'template': 'modules/codex/fragments/devcontainer.features.json.jinja'},
                         {'target': 'devcontainer.features', 'template': 'modules/claude/fragments/devcontainer.features.json.jinja'},
                         {'target': 'devcontainer.mounts', 'template': 'modules/claude/fragments/devcontainer.mounts.json.jinja'},
                         {'target': 'devcontainer.containerEnv', 'template': 'modules/claude/fragments/devcontainer.containerEnv.json.jinja'},
+                        {'target': 'devcontainer.settings', 'template': 'modules/pyproject/fragments/devcontainer.settings.json.jinja'},
                     ],
                 },
                 parse=json.loads,
@@ -54,6 +56,7 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
                     },
                     'mounts': ['source=claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume'],
                     'containerEnv': {'CLAUDE_CONFIG_DIR': '/home/vscode/.claude'},
+                    'customizations': {'vscode': {'settings': {'python.defaultInterpreterPath': '${workspaceFolder}/.venv/bin/python'}}},
                 },
             ),
             id='combined-agent-contributions',
