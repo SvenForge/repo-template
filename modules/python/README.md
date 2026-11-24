@@ -22,6 +22,8 @@ Add production code and meaningful tests to the generated `src/` packages. Revie
 
 Keep the project's README current with its actual setup and checks.
 
+When the host renders a GitLab pipeline, it runs the selected tools as `python:*` jobs. Ruff and mypy jobs are generated with `allow_failure`; review their results even when the pipeline succeeds. The jobs receive setup commands through `gitlab.python.before_script`; review the generated commands before the first pipeline.
+
 ## Reuse reference
 
 Supply `python_inputs` after including the module. See the [module guide][module-guide] for precedence, path rules, and manifest conventions.
@@ -61,7 +63,11 @@ Fields in `python.vars`:
 
 ### Receiving targets
 
-There are no receiving targets.
+| Target | Destination | Fragment contract |
+| --- | --- | --- |
+| `gitlab.python.before_script` | `before_script` sequence of the Python CI base job. | Nonempty YAML command sequence items, without a surrounding key. |
+
+The receiver adds four-space indentation and preserves aggregate contribution order. Without contributions, `before_script` is an empty sequence; the jobs do not install dependencies themselves. Quote command scalars when YAML syntax requires it.
 
 ### Emitted contributions
 
@@ -71,6 +77,7 @@ There are no receiving targets.
 | `pyproject.sections` | `has_distribution` is true. | Setuptools/build TOML configuration. |
 | `pyproject.sections` | Enabled, for each selected tool. | Tool-specific TOML sections. |
 | `pyproject.dev_dependencies` | Enabled and at least one tool selected. | Quoted dependency entries with trailing commas. |
+| `gitlab.pipeline.python` | Enabled and at least one tool selected. | GitLab CI jobs for the selected tools, using the Python version from `pyproject.vars.python_version`. |
 
 The host must supply matching receiving files/targets and wire distribution metadata and installation policy as appropriate. This module does not own `pyproject.toml`.
 
