@@ -40,6 +40,7 @@ GITLAB_CONTEXT = module_context(
             ModuleCase(
                 inputs={
                     'registered_pipelines': {'python': 'Run the Python test and quality jobs', 'sphinx': 'Build and deploy the Sphinx documentation'},
+                    'pages_pipelines': ['sphinx'],
                     'has_readme': True,
                     'repository_path': 'group/widget',
                 },

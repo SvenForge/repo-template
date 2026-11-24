@@ -8,6 +8,7 @@ gitlab_defaults:
       copier: Check for Copier template updates
       demo: Run the demonstration job
     pages_url: ''
+    pages_pipelines: []
     repository_host: gitlab.com
     repository_path: ''
     has_readme: false
@@ -60,7 +61,7 @@ gitlab_pages_url:
     {%- endif -%}
   when: >-
     {%- set vars = dict(gitlab_defaults, **gitlab_inputs) -%}
-    {{ vars.enabled and 'sphinx' in gitlab_pipeline and vars.has_readme }}
+    {{ vars.enabled and vars.has_readme and gitlab_pipeline | select('in', vars.pages_pipelines) | list | length > 0 }}
 
 # Module Outputs
 gitlab:
@@ -102,7 +103,7 @@ gitlab:
         template: fragments/setup.sh.jinja
       - target: codex.maintenance
         template: fragments/maintenance.sh.jinja
-      {%- if 'sphinx' in vars.pipeline and vars.pages_url %}
+      {%- if vars.pipeline | select('in', vars.pages_pipelines) | list and vars.pages_url %}
       - target: core.readme.documentation
         template: fragments/readme.documentation.md.jinja
       {%- endif %}
