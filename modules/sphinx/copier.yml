@@ -99,5 +99,7 @@ sphinx:
         template: fragments/gitignore.jinja
       - target: pyproject.dev_dependencies
         template: fragments/dev_dependencies.toml.jinja
+      - target: gitlab.pipeline.sphinx
+        template: fragments/gitlab.pipeline.yml.jinja
       {%- endif %}
       {%- endfilter %}

@@ -188,10 +188,15 @@ gitlab_inputs:
     development_repository_path: {{ core.vars.development_repository_path | to_json }}
     has_readme: {{ 'README.md' in core.files | map(attribute='path') }}
     copier_version: {{ copier.vars.version | to_json }}
-    python_enabled: {{ python.vars.enabled }}
-    python_tools: {{ python.vars.tools | to_json }}
-    python_version: {{ pyproject.vars.python_version | to_json }}
     sphinx_enabled: {{ sphinx.vars.enabled }}
+    {% set pipeline_targets = (python.contributions + sphinx.contributions) | map(attribute='target') | list %}
+    registered_pipelines:
+      {%- if 'gitlab.pipeline.python' in pipeline_targets %}
+      python: Run the Python test and quality jobs
+      {%- endif %}
+      {%- if 'gitlab.pipeline.sphinx' in pipeline_targets %}
+      sphinx: Build and deploy the Sphinx documentation
+      {%- endif %}
 
 ---
 !include modules/codex/copier.yml

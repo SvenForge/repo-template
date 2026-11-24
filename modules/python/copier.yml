@@ -130,6 +130,8 @@ python:
       {%- if vars.tools %}
       - target: pyproject.dev_dependencies
         template: fragments/dev_dependencies.toml.jinja
+      - target: gitlab.pipeline.python
+        template: fragments/gitlab.pipeline.yml.jinja
       {%- endif %}
       {%- endif %}
       {%- endfilter %}

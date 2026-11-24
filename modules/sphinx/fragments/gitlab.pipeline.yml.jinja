@@ -1,7 +1,7 @@
 # Sphinx Pipeline Definition
 
 .sphinx:base:
-  image: python:{{ gitlab.vars.python_version }}-bookworm
+  image: python:{{ pyproject.vars.python_version }}-bookworm
   before_script:
 {%- for contribution in contributions | selectattr('target', 'equalto', 'gitlab.sphinx.before_script') %}
 {% filter trim('\r\n') | indent(4, true) -%}

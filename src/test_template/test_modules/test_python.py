@@ -4,6 +4,7 @@ import ast
 import tomllib
 
 import pytest
+import yaml  # type: ignore[import-untyped]
 
 from ..support import ModuleCase, ModuleCheck, RenderCase, TemplateCheck, module_context, toml_items
 
@@ -16,6 +17,12 @@ PYTHON_VARIABLES = {
 }
 PYTHON_CONTEXT = module_context('python', **PYTHON_VARIABLES)
 DEVELOPMENT_CONTEXT = module_context('python', **{**PYTHON_VARIABLES, 'has_distribution': False, 'package_name': ''})
+PIPELINE_CONTEXT = {**PYTHON_CONTEXT, 'pyproject': {'vars': {'python_version': '3.13'}}}
+CONTRIBUTED_PIPELINE_CONTEXT = {
+    **PYTHON_CONTEXT,
+    'pyproject': {'vars': {'python_version': '3.13', 'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
+    'contributions': [{'target': 'gitlab.python.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'}],
+}
 
 
 @pytest.mark.parametrize(
@@ -31,6 +38,7 @@ DEVELOPMENT_CONTEXT = module_context('python', **{**PYTHON_VARIABLES, 'has_distr
                     'contributions': [
                         {'target': 'core.gitignore', 'template': 'fragments/gitignore.jinja'},
                         {'target': 'pyproject.dev_dependencies', 'template': 'fragments/dev_dependencies.toml.jinja'},
+                        {'target': 'gitlab.pipeline.python', 'template': 'fragments/gitlab.pipeline.yml.jinja'},
                     ],
                 },
             ),
@@ -172,3 +180,35 @@ def test_dev_dependencies(check_template: TemplateCheck, case: RenderCase) -> No
 )
 def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
     check_template('modules/python/fragments/gitignore.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(
+            RenderCase(
+                context=PIPELINE_CONTEXT,
+                parse=yaml.safe_load,
+                expected={
+                    '.python:base': {'image': 'python:3.13-bookworm', 'before_script': []},
+                    'python:pytest': {'script': ['pytest']},
+                    'python:ruff': {'script': ['ruff check --output-format=gitlab --output-file=ruff-code-quality.json']},
+                    'python:mypy': {
+                        'script': [
+                            'python -m mypy --output=json > mypy.json || mypy_status=$?',
+                            'mypy-gitlab-code-quality < mypy.json > mypy-code-quality.json || exit $?',
+                            'exit "${mypy_status:-0}"',
+                        ],
+                    },
+                },
+            ),
+            id='python-tools',
+        ),
+        pytest.param(
+            RenderCase(context=CONTRIBUTED_PIPELINE_CONTEXT, parse=yaml.safe_load, expected={'.python:base': {'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
+            id='contributed-uv-setup',
+        ),
+    ],
+)
+def test_gitlab_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/python/fragments/gitlab.pipeline.yml.jinja', case)
