@@ -188,7 +188,6 @@ gitlab_inputs:
     development_repository_path: {{ core.vars.development_repository_path | to_json }}
     has_readme: {{ 'README.md' in core.files | map(attribute='path') }}
     copier_version: {{ copier.vars.version | to_json }}
-    sphinx_enabled: {{ sphinx.vars.enabled }}
     {% set pipeline_targets = (python.contributions + sphinx.contributions) | map(attribute='target') | list %}
     registered_pipelines:
       {%- if 'gitlab.pipeline.python' in pipeline_targets %}

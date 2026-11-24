@@ -215,7 +215,7 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
                 parse=yaml.safe_load,
                 expected={
                     '.sphinx:base': {'image': 'python:3.13-bookworm', 'before_script': []},
-                    'sphinx:build': {'script': ["make -C doc/sphinx html SPHINXOPTS='-W --keep-going'"]},
+                    'sphinx:build': {'needs': [], 'script': ["make -C doc/sphinx html SPHINXOPTS='-W --keep-going'"]},
                     'sphinx:pages': {'pages': {'publish': 'doc/sphinx/_build/html'}, 'needs': [{'job': 'sphinx:build', 'artifacts': True}]},
                 },
             ),
@@ -224,6 +224,14 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
         pytest.param(
             RenderCase(context=CONTRIBUTED_PIPELINE_CONTEXT, parse=yaml.safe_load, expected={'.sphinx:base': {'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
             id='contributed-uv-setup',
+        ),
+        pytest.param(
+            RenderCase(
+                context={**PIPELINE_CONTEXT, 'contributions': [{'target': 'gitlab.sphinx.needs', 'template': 'src/test_template/fixtures/needs.yml.jinja'}]},
+                parse=yaml.safe_load,
+                expected={'sphinx:build': {'needs': [{'job': 'latex:build', 'optional': True}]}},
+            ),
+            id='contributed-needs',
         ),
     ],
 )

@@ -12,7 +12,6 @@ gitlab_defaults:
     repository_path: ''
     has_readme: false
     copier_version: 9.17.2
-    sphinx_enabled: false
 
 # Module Inputs
 # To be overwritten by template, otherwise defaults will be used
@@ -61,7 +60,7 @@ gitlab_pages_url:
     {%- endif -%}
   when: >-
     {%- set vars = dict(gitlab_defaults, **gitlab_inputs) -%}
-    {{ vars.enabled and vars.sphinx_enabled and 'sphinx' in gitlab_pipeline and vars.has_readme }}
+    {{ vars.enabled and 'sphinx' in gitlab_pipeline and vars.has_readme }}
 
 # Module Outputs
 gitlab:

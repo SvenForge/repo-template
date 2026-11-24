@@ -13,7 +13,14 @@
 
 sphinx:build:
   extends: .sphinx:base
-  needs: []
+  needs:
+{%- for contribution in contributions | selectattr('target', 'equalto', 'gitlab.sphinx.needs') %}
+{% filter trim('\r\n') | indent(4, true) -%}
+{% include contribution.template %}
+{%- endfilter %}
+{%- else %}
+    []
+{%- endfor %}
   script:
     - "make -C doc/sphinx html SPHINXOPTS='-W --keep-going'"
   rules:
