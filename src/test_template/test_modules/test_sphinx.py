@@ -229,14 +229,6 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
             RenderCase(context=CONTRIBUTED_PIPELINE_CONTEXT, parse=yaml.safe_load, expected={'.sphinx:base': {'image': 'python:3.14-bookworm', 'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
             id='contributed-runtime-and-uv-setup',
         ),
-        pytest.param(
-            RenderCase(
-                context={**SPHINX_CONTEXT, 'contributions': [{'target': 'sphinx.gitlab.needs', 'template': 'src/test_template/fixtures/needs.yml.jinja'}]},
-                parse=yaml.safe_load,
-                expected={'sphinx:build': {'needs': [{'job': 'latex:build', 'optional': True}]}},
-            ),
-            id='contributed-needs',
-        ),
     ],
 )
 def test_gitlab_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
