@@ -17,6 +17,4 @@ default:
   interruptible: true
 
 include:
-{%- for name in gitlab.vars.pipeline %}
-  - local: .gitlab/ci/{{ name }}.yml
-{%- endfor %}
+  - local: .gitlab/ci/*.yml

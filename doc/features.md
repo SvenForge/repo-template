@@ -17,6 +17,8 @@ Follow the README's Usage section on the documentation landing page to generate 
 
 Sphinx works without Python application scaffolding. Python can provide tests and tools without a production package. Both share the [pyproject module's](../modules/pyproject/README.md) package-manager choice: uv by default, or pip for an existing Python/Conda environment. Agent container integrations are offered when Dev Container is selected.
 
+Selecting GitLab offers CI jobs in the Python and Sphinx questions. Each module controls whether its CI file is generated; GitLab includes every generated pipeline file and separately offers Copier and demonstration jobs.
+
 ## After generation and later updates
 
 Read each selected module's **After generation** section, replace applicable TODOs, and run the generated project's checks before committing. A teammate joining that repository should start with its own README; this template's development setup and test suite are for developing the generator.

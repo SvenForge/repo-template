@@ -4,8 +4,8 @@ python_defaults:
   when: false
   default:
     enabled: true
-    gitlab_pipeline: false
-    gitlab_image: python:3.12-bookworm
+    gitlab_available: false
+    gitlab_pipeline: true
     package_name: ''
     distribution_name: ''
     tools:
@@ -81,6 +81,15 @@ python_testpackage_name:
     {% endif %}
   when: "{{ (python_inputs.enabled | default(python_defaults.enabled)) and 'pytest' in python_tools }}"
 
+python_gitlab_pipeline:
+  type: bool
+  help: "[Python] Include GitLab CI jobs for the selected tools?"
+  qmark: "🐍"
+  default: "{{ python_inputs.gitlab_pipeline | default((python_inputs.gitlab_available | default(python_defaults.gitlab_available)) and python_defaults.gitlab_pipeline) }}"
+  when: >-
+    {{ (python_inputs.enabled | default(python_defaults.enabled))
+      and (python_inputs.gitlab_available | default(python_defaults.gitlab_available)) and python_tools | length > 0 }}
+
 # Module Outputs
 python:
   type: yaml
@@ -92,6 +101,7 @@ python:
       distribution_name=python_distribution_name,
       tools=python_tools,
       testpackage_name=python_testpackage_name,
+      gitlab_pipeline=vars.enabled and vars.gitlab_available and python_gitlab_pipeline and python_tools | length > 0,
     ) -%}
     {%- set vars = dict(vars,
       has_distribution=vars.enabled and vars.package_name | length > 0 and vars.distribution_name | length > 0,
@@ -100,7 +110,7 @@ python:
     files:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
-      {%- if vars.gitlab_pipeline and vars.tools %}
+      {%- if vars.gitlab_pipeline %}
       - path: .gitlab/ci/python.yml
         template: files/gitlab-ci.yml.jinja
       {%- endif %}

@@ -11,7 +11,6 @@ GITLAB_CONTEXT = module_context(
     development_repository_host='gitlab.example.com',
     development_repository_path='team/widget',
     copier_version='9.17.2',
-    pipeline=['copier', 'custom'],
     pages_url='https://group.gitlab.io/widget/',
 )
 
@@ -30,31 +29,24 @@ GITLAB_CONTEXT = module_context(
                         {'path': '.gitlab/ci/copier.yml', 'template': 'files/ci/copier.yml.jinja'},
                         {'path': '.gitlab/ci/demo.yml', 'template': 'files/ci/demo.yml.jinja'},
                     ],
-                    'contributions': [
-                        {'target': 'agents.sections', 'template': 'fragments/AGENTS.md.jinja'},
-                    ],
+                    'contributions': [{'target': 'agents.sections', 'template': 'fragments/AGENTS.md.jinja'}],
                 },
             ),
             id='defaults',
         ),
         pytest.param(
             ModuleCase(
-                inputs={
-                    'registered_pipelines': {'python': 'Run the Python test and quality jobs', 'sphinx': 'Build and deploy the Sphinx documentation'},
-                    'pages_pipelines': ['sphinx'],
-                    'has_readme': True,
-                    'repository_path': 'group/widget',
-                },
-                answers={'gitlab_pipeline': ['python', 'sphinx']},
+                inputs={'has_pipeline_files': True, 'has_pages': True, 'has_readme': True, 'repository_path': 'group/widget'},
+                answers={'gitlab_pipeline': []},
                 expected={
-                    'vars': {'pipeline': ['python', 'sphinx'], 'pages_url': 'https://group.gitlab.io/widget/', 'development_repository_host': 'gitlab.com', 'development_repository_path': 'group/widget'},
+                    'vars': {'pipeline': [], 'has_pipeline_files': True, 'pages_url': 'https://group.gitlab.io/widget/', 'development_repository_host': 'gitlab.com', 'development_repository_path': 'group/widget'},
                     'files': [
                         {'path': '.gitlab-ci.yml', 'template': 'files/gitlab-ci.yml.jinja'},
                     ],
                     'contributions': [{'target': 'core.readme.documentation', 'template': 'fragments/readme.documentation.md.jinja'}],
                 },
             ),
-            id='registered-pipelines-and-documentation',
+            id='module-pipeline-without-built-in-jobs',
         ),
     ],
 )
@@ -65,10 +57,7 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(
-            RenderCase(context=GITLAB_CONTEXT, parse=yaml.safe_load, expected={'include': [{'local': '.gitlab/ci/copier.yml'}, {'local': '.gitlab/ci/custom.yml'}]}),
-            id='selected-built-in-and-registered-pipeline',
-        ),
+        pytest.param(RenderCase(parse=yaml.safe_load, expected={'include': [{'local': '.gitlab/ci/*.yml'}]}), id='all-generated-pipelines'),
     ],
 )
 def test_root_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:

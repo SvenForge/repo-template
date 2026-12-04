@@ -84,9 +84,9 @@ All preserve aggregate contribution order. The last two targets exist only when 
 | `codex.setup` | Enabled and install mode is `dependencies` or `editable`. | Bash package/dependency installation statements. |
 | `codex.maintenance` | Enabled and install mode is `dependencies` or `editable`. | The same installation statements for refresh. |
 | `devcontainer.postCreateCommand` | Enabled and install mode is `dependencies` or `editable`. | Named JSON installation command member, without an enclosing object or trailing comma. |
-| `gitlab.python.image`, `gitlab.sphinx.image` | Enabled. | YAML image name using the selected Python version. |
-| `gitlab.python.before_script` | Enabled and install mode is `dependencies` or `editable`. | YAML command sequence items for CI bootstrap, installation, and interpreter activation. |
-| `gitlab.sphinx.before_script` | The same installation condition. | The same CI fragment, reused for documentation jobs. |
+| `python.gitlab.image`, `sphinx.gitlab.image` | Enabled. | YAML image name using the selected Python version. |
+| `python.gitlab.before_script` | Enabled and install mode is `dependencies` or `editable`. | YAML command sequence items for CI bootstrap, installation, and interpreter activation. |
+| `sphinx.gitlab.before_script` | The same installation condition. | The same CI fragment, reused for documentation jobs. |
 | `devcontainer.settings` | Installation enabled and uv selected. | JSON interpreter-setting member without an enclosing object or trailing comma. |
 
 Keep `has_dependency_groups` aligned with dependency contributions. Setup behavior is supplied through contributions rather than command output variables or consumer inputs. The CI fragment is registered for both Python and Sphinx receivers; external contributions require matching receivers in the host.

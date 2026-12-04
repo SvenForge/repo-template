@@ -14,7 +14,6 @@ PYTHON_VARIABLES = {
     'testpackage_name': 'test_acme_widget',
     'tools': ['pytest', 'ruff', 'mypy'],
     'has_distribution': True,
-    'gitlab_image': 'python:3.13-bookworm',
 }
 PYTHON_CONTEXT = module_context('python', **PYTHON_VARIABLES)
 DEVELOPMENT_CONTEXT = module_context('python', **{**PYTHON_VARIABLES, 'has_distribution': False, 'package_name': ''})
@@ -22,8 +21,8 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
     **PYTHON_CONTEXT,
     'pyproject': {'vars': {'python_version': '3.14', 'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
     'contributions': [
-        {'target': 'gitlab.python.image', 'template': 'modules/pyproject/fragments/gitlab.image.yml.jinja'},
-        {'target': 'gitlab.python.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
+        {'target': 'python.gitlab.image', 'template': 'modules/pyproject/fragments/gitlab.image.yml.jinja'},
+        {'target': 'python.gitlab.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
     ],
 }
 
@@ -33,7 +32,7 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
     [
         pytest.param(
             ModuleCase(
-                inputs={'gitlab_pipeline': True},
+                inputs={'gitlab_available': True},
                 expected={
                     'vars': {'testpackage_name': 'test_my_repository'},
                     'files': [
@@ -48,8 +47,8 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
             ),
             id='development-tools',
         ),
-        pytest.param(ModuleCase(inputs={'gitlab_pipeline': True, 'tools': []}, expected={'files': []}), id='no-ci-without-tools'),
-        pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_pipeline': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
+        pytest.param(ModuleCase(inputs={'gitlab_available': True, 'tools': []}, expected={'files': []}), id='no-ci-without-tools'),
+        pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_available': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
         pytest.param(
             ModuleCase(
                 inputs={'repository_name': 'Widget'},
@@ -196,7 +195,7 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
                 context=PYTHON_CONTEXT,
                 parse=yaml.safe_load,
                 expected={
-                    '.python:base': {'image': 'python:3.13-bookworm', 'before_script': []},
+                    '.python:base': {'image': 'python:3.12-bookworm', 'before_script': []},
                     'python:pytest': {'script': ['pytest']},
                     'python:ruff': {'script': ['ruff check --output-format=gitlab --output-file=ruff-code-quality.json']},
                     'python:mypy': {

@@ -2,15 +2,15 @@
 
 .python:base:
   image:
-{%- for contribution in contributions | selectattr('target', 'equalto', 'gitlab.python.image') %}
+{%- for contribution in contributions | selectattr('target', 'equalto', 'python.gitlab.image') %}
 {% filter trim('\r\n') | indent(4, true) -%}
 {% include contribution.template %}
 {%- endfilter %}
 {%- else %}
-    {{ python.vars.gitlab_image | to_json }}
+    python:3.12-bookworm
 {%- endfor %}
   before_script:
-{%- for contribution in contributions | selectattr('target', 'equalto', 'gitlab.python.before_script') %}
+{%- for contribution in contributions | selectattr('target', 'equalto', 'python.gitlab.before_script') %}
 {% filter trim('\r\n') | indent(4, true) -%}
 {% include contribution.template %}
 {%- endfilter %}

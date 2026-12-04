@@ -1,13 +1,13 @@
 # GitLab
 
-Generate GitLab issue/MR templates and select CI/CD pipelines. The host registers the available pipelines and supplies repository metadata; each module owns its pipeline YAML files.
+Generate GitLab issue/MR templates, the root CI/CD configuration, and optional Copier and demonstration jobs. Each module owns and selects its pipeline YAML files.
 
 ## Questions and choices
 
 | Answer | Decision |
 | --- | --- |
-| `gitlab_pipeline` | Select Copier update checks, a demonstration job, and pipelines registered by the host, such as Python checks or Sphinx documentation. All registered pipelines are selected by default. Clear all choices to omit the CI entry point. |
-| `gitlab_pages_url` | Optional documentation URL, asked when a selected pipeline publishes GitLab Pages and a README is present. On `gitlab.com`, the default is derived from the publication repository path; review it for your project's actual Pages configuration. An explicit answer overrides the default. |
+| `gitlab_pipeline` | Select Copier update checks and/or a demonstration job; both are selected by default. Other modules select their own CI files. Clear all choices and deselect those files to omit the root pipeline. |
+| `gitlab_pages_url` | Optional documentation URL, asked when the host supplies Pages jobs and a README is present. On `gitlab.com`, the default is derived from the publication repository path; review it for your project's actual Pages configuration. An explicit answer overrides the default. |
 
 ## After generation
 
@@ -30,10 +30,10 @@ Supply `gitlab_inputs` after including the module. See the [module guide][module
 | Input | Type | Standalone fallback and role |
 | --- | --- | --- |
 | `enabled` | bool | `true`; direct activation. |
-| `registered_pipelines` | dict[str, str] | Empty; pipeline names mapped to choice labels, merged after the built-in `copier` and `demo`. Register a name only when its module generates `.gitlab/ci/<name>.yml`. |
-| `pipeline` | list[str] | All registered pipelines; question default override. |
+| `pipeline` | list[str] | `copier`, `demo`; question default for this module's built-in jobs. |
+| `has_pipeline_files` | bool | `false`; the host supplies other modules' `.gitlab/ci/*.yml` files, requiring the root pipeline even when no built-in jobs are selected. |
 | `pages_url` | str | Derived for `gitlab.com` plus a repository path, otherwise empty; question default override. |
-| `pages_pipelines` | list[str] | Empty; pipelines that publish GitLab Pages. Selecting one enables the Pages URL question and README link. A project has one Pages site, so list the pipeline that publishes it. |
+| `has_pages` | bool | `false`; the host supplies Pages jobs, enabling the Pages URL question and README link. |
 | `repository_host`, `repository_path` | str | `gitlab.com`, empty; publication metadata for the Pages default. |
 | `development_repository_host`, `development_repository_path` | str | Inherit the corresponding publication metadata when omitted; direct development location for authentication and agent guidance. An explicit empty path leaves the project unspecified. |
 | `has_readme` | bool | `false`; controls Pages URL question visibility. |
@@ -46,10 +46,10 @@ Fields in `gitlab.vars`:
 | Variable | Type | Meaning |
 | --- | --- | --- |
 | `enabled` | bool | Effective activation. |
-| `registered_pipelines` | dict[str, str] | Built-in and host-registered pipelines with their choice labels. |
-| `pipeline` | list[str] | Answered pipeline selection. |
+| `pipeline` | list[str] | Answered selection of this module's built-in jobs. |
+| `has_pipeline_files` | bool | Host-supplied availability of other pipeline files. |
 | `pages_url` | str | Answered documentation URL. |
-| `pages_pipelines` | list[str] | Pipelines that publish GitLab Pages. |
+| `has_pages` | bool | Host-supplied availability of Pages jobs. |
 | `repository_host`, `repository_path` | str | Publication location used for the Pages default. |
 | `development_repository_host`, `development_repository_path` | str | Effective development location for authentication and project targeting. |
 | `has_readme` | bool | Host-supplied README availability. |
@@ -61,15 +61,15 @@ Fields in `gitlab.vars`:
 | --- | --- | --- |
 | `.gitlab/issue_templates/default.md` | Enabled. | Issue description template. |
 | `.gitlab/merge_request_templates/default.md` | Enabled. | Merge request description template. |
-| `.gitlab-ci.yml` | Enabled and pipeline selection is nonempty. | CI workflow and explicit includes for the selected pipelines. |
+| `.gitlab-ci.yml` | Enabled and either built-in jobs selected or `has_pipeline_files` true. | CI workflow and wildcard include for `.gitlab/ci/*.yml`. |
 | `.gitlab/ci/copier.yml` | Enabled and `copier` selected. | Copier update-check jobs. |
 | `.gitlab/ci/demo.yml` | Enabled and `demo` selected. | Demonstration job. |
 
-Other modules declare their own `.gitlab/ci/<name>.yml` files in their file manifests. The host registers those names through `registered_pipelines`. Selection controls inclusion in `.gitlab-ci.yml`; a deselected module-owned file may remain generated without running its jobs. Keep the built-in `copier` and `demo` paths reserved for this module.
+Other modules declare their own `.gitlab/ci/<name>.yml` files in their file manifests. The host sets `has_pipeline_files` from those manifests. Every generated CI file is included automatically; a module deselects its pipeline by omitting its file. Keep the built-in `copier` and `demo` paths reserved for this module.
 
-Prefix job names with the pipeline name, such as `<pipeline>:build`, to avoid collisions between included files. Order jobs through `needs` rather than stages, and use `needs: []` for jobs without dependencies: such jobs start as soon as their dependencies finish instead of waiting for all earlier stages.
+Prefix job names with the pipeline name, such as `<pipeline>:build`, to avoid collisions between included files. Use `needs` to start jobs as soon as their dependencies finish, and `needs: []` for jobs that can start immediately.
 
-A pipeline file may receive contributions that let other modules extend its jobs. Name these targets `gitlab.<pipeline>.<key>`, such as `gitlab.<pipeline>.before_script` or `gitlab.<pipeline>.needs`, and document them on the owning module page.
+A pipeline file may receive contributions that let other modules extend its jobs. Prefix targets with the owning module, such as `sphinx.gitlab.needs`, and document them on that module's page.
 
 ### Receiving targets
 
@@ -82,7 +82,7 @@ No receiving targets.
 | `agents.sections` | Enabled. | GitLab development workflow as a Markdown section. |
 | `codex.setup` | Enabled. | Bash statements installing/authenticating the GitLab CLI. |
 | `codex.maintenance` | Enabled. | Bash statements checking cached GitLab authentication. |
-| `core.readme.documentation` | Enabled, a Pages pipeline selected, and Pages URL nonempty. | Markdown documentation link. |
+| `core.readme.documentation` | Enabled, `has_pages` true, and Pages URL nonempty. | Markdown documentation link. |
 
 Contributions render only when the host supplies the matching receiving files/targets.
 

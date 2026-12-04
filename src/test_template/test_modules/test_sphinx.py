@@ -13,7 +13,6 @@ SPHINX_VARIABLES = {
     'has_license': True,
     'api_packages': ['widget', 'test_widget'],
     'needs': True,
-    'gitlab_image': 'python:3.13-bookworm',
 }
 SPHINX_CONTEXT = module_context('sphinx', **SPHINX_VARIABLES)
 MINIMAL_CONTEXT = module_context('sphinx', **{**SPHINX_VARIABLES, 'has_readme': False, 'has_license': False, 'api_packages': [], 'needs': False})
@@ -21,8 +20,8 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
     **SPHINX_CONTEXT,
     'pyproject': {'vars': {'python_version': '3.14', 'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
     'contributions': [
-        {'target': 'gitlab.sphinx.image', 'template': 'modules/pyproject/fragments/gitlab.image.yml.jinja'},
-        {'target': 'gitlab.sphinx.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
+        {'target': 'sphinx.gitlab.image', 'template': 'modules/pyproject/fragments/gitlab.image.yml.jinja'},
+        {'target': 'sphinx.gitlab.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
     ],
 }
 
@@ -32,7 +31,7 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
     [
         pytest.param(
             ModuleCase(
-                inputs={'gitlab_pipeline': True},
+                inputs={'gitlab_available': True},
                 expected={
                     'vars': {'repository_name': 'My Repository', 'needs': False},
                     'files': [
@@ -47,9 +46,9 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
                     ],
                 },
             ),
-            id='defaults',
+            id='documentation-and-ci',
         ),
-        pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_pipeline': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
+        pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_available': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
         pytest.param(
             ModuleCase(
                 inputs={'python_packages': ['widget', 'test_widget'], 'year': 2026},
@@ -219,7 +218,7 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
                 context=SPHINX_CONTEXT,
                 parse=yaml.safe_load,
                 expected={
-                    '.sphinx:base': {'image': 'python:3.13-bookworm', 'before_script': []},
+                    '.sphinx:base': {'image': 'python:3.12-bookworm', 'before_script': []},
                     'sphinx:build': {'needs': [], 'script': ["make -C doc/sphinx html SPHINXOPTS='-W --keep-going'"]},
                     'sphinx:pages': {'pages': {'publish': 'doc/sphinx/_build/html'}, 'needs': [{'job': 'sphinx:build', 'artifacts': True}]},
                 },
@@ -232,7 +231,7 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
         ),
         pytest.param(
             RenderCase(
-                context={**SPHINX_CONTEXT, 'contributions': [{'target': 'gitlab.sphinx.needs', 'template': 'src/test_template/fixtures/needs.yml.jinja'}]},
+                context={**SPHINX_CONTEXT, 'contributions': [{'target': 'sphinx.gitlab.needs', 'template': 'src/test_template/fixtures/needs.yml.jinja'}]},
                 parse=yaml.safe_load,
                 expected={'sphinx:build': {'needs': [{'job': 'latex:build', 'optional': True}]}},
             ),
