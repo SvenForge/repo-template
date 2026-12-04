@@ -64,16 +64,12 @@ Fields in `python.vars`:
 | `src/<testpackage>/test_import.py` | Enabled, pytest selected, and package name nonempty. | Production-package import smoke check. |
 | `.gitlab/ci/python.yml` | Enabled, `gitlab_pipeline` true, and at least one tool selected. | GitLab CI jobs for the selected tools. |
 
-The host's GitLab root pipeline includes this file automatically when generated.
-
 ### Receiving targets
 
 | Target | Destination | Fragment contract |
 | --- | --- | --- |
 | `python.gitlab.image` | `image` value of the Python CI base job. | At most one contribution containing a YAML image name or image mapping. Defaults to `python:3.12-bookworm` when absent. |
 | `python.gitlab.before_script` | `before_script` sequence of the Python CI base job. | Nonempty YAML command sequence items, without a surrounding key. |
-
-The receivers add four-space indentation and preserve aggregate contribution order. Image customization uses only the image contribution. Without setup contributions, `before_script` is an empty sequence; the jobs do not install dependencies themselves. Quote command scalars when YAML syntax requires it.
 
 ### Emitted contributions
 

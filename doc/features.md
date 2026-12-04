@@ -15,10 +15,6 @@ Follow the README's Usage section on the documentation landing page to generate 
 | Codex | Agent guidance and Codex integration files | Shared instructions, optional scripts and container tooling. | [codex](../modules/codex/README.md), [agents](../modules/agents/README.md) |
 | Claude Code | Agent guidance and Claude Code container tooling | Shared instructions, `CLAUDE.md`, and optional container integration. | [claude](../modules/claude/README.md), [agents](../modules/agents/README.md) |
 
-Sphinx works without Python application scaffolding. Python can provide tests and tools without a production package. Both share the [pyproject module's](../modules/pyproject/README.md) package-manager choice: uv by default, or pip for an existing Python/Conda environment. Agent container integrations are offered when Dev Container is selected.
-
-With GitLab selected, one checklist offers Copier and demonstration jobs plus pipelines for the selected Python and Sphinx features. Each module generates its CI file only when selected in that checklist. Python CI requires at least one Python tool.
-
 ## After generation and later updates
 
 Read each selected module's **After generation** section, replace applicable TODOs, and run the generated project's checks before committing. A teammate joining that repository should start with its own README; this template's development setup and test suite are for developing the generator.
