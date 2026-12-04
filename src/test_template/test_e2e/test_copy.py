@@ -57,8 +57,7 @@ from ..support import TemplateCase
                     'core_development_repository_url': 'https://gitlab.example.com/team/widget',
                     'python_package_name': 'acme_widget',
                     'python_package_manager': 'pip',
-                    'gitlab_pipeline': '[]',
-                    'python_gitlab_pipeline': 'false',
+                    'gitlab_pipeline': '[sphinx]',
                     'sphinx_needs': 'true',
                 },
                 expected={

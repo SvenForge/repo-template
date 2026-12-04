@@ -9,7 +9,6 @@ Generate project documentation with Sphinx and MyST Markdown, with optional API 
 | `sphinx_api_packages` | Which available Python packages need generated API documentation. Asked only when the host supplies packages; all available packages are selected by default. |
 | `sphinx_needs` | Whether to enable Sphinx-Needs for requirements tracking; defaults to false. |
 | `sphinx_needs_pages` | When Needs is enabled, select requirements, architecture, implementation, and verification pages; all four are selected by default. |
-| `sphinx_gitlab_pipeline` | Include documentation CI jobs when the host offers GitLab integration; selected by default when offered. |
 
 ## After generation
 
@@ -40,8 +39,7 @@ Supply `sphinx_inputs` after including the module. See the [module guide][module
 | Input | Type | Standalone fallback and role |
 | --- | --- | --- |
 | `enabled` | bool | `true`; direct activation. |
-| `gitlab_available` | bool | `false`; offers the CI question when true. |
-| `gitlab_pipeline` | bool | `true` when GitLab is available, otherwise `false`; question default. |
+| `gitlab_pipeline` | bool | `false`; direct CI activation, supplied from the host's central pipeline selection. |
 | `repository_name`, `owner_name` | str | `My Repository`, empty; direct documentation metadata. |
 | `year` | int | Current year; direct metadata override. |
 | `has_readme`, `has_license` | bool | `false`; direct switches for index links. |
@@ -57,8 +55,7 @@ Fields in `sphinx.vars`:
 | Variable | Type | Meaning |
 | --- | --- | --- |
 | `enabled` | bool | Effective activation. |
-| `gitlab_available` | bool | Host-supplied GitLab availability. |
-| `gitlab_pipeline` | bool | Effective CI selection: enabled, GitLab available, and the question answered true. |
+| `gitlab_pipeline` | bool | Effective CI activation: enabled and requested by the host. |
 | `repository_name`, `owner_name` | str | Effective documentation metadata. |
 | `year` | int | Effective supplied or current year. |
 | `has_readme`, `has_license` | bool | Host-supplied availability of index-link destinations. |

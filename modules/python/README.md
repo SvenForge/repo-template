@@ -8,9 +8,8 @@ Set up an optional import package, tests, and selected Python code checks. Host 
 | --- | --- |
 | `python_package_name` | Optional name used by Python imports, using lowercase letters/digits/underscores. Leave empty for a repository that only needs tests or tools. |
 | `python_distribution_name` | Optional installable distribution name, asked when a package is named. Defaults to its name with underscores replaced by hyphens. Clear it to keep source code without creating an installable distribution. |
-| `python_tools` | Select pytest, Ruff, and/or mypy; all are selected by default. An empty selection is allowed. |
+| `python_tools` | Select pytest, Ruff, and/or mypy; all are selected by default. Select at least one tool when Python CI is selected; an empty selection is allowed otherwise. |
 | `python_testpackage_name` | Test package name, asked when pytest is selected. Defaults to `test_<package>`, or a name derived from the repository. It must differ from the production package. |
-| `python_gitlab_pipeline` | Include CI jobs for the selected tools when the host offers GitLab integration; selected by default when offered. |
 
 ## After generation
 
@@ -34,8 +33,7 @@ Supply `python_inputs` after including the module. See the [module guide][module
 | Input | Type | Standalone fallback and role |
 | --- | --- | --- |
 | `enabled` | bool | `true`; direct activation. |
-| `gitlab_available` | bool | `false`; offers the CI question when true and tools are selected. |
-| `gitlab_pipeline` | bool | `true` when GitLab is available, otherwise `false`; question default. |
+| `gitlab_pipeline` | bool | `false`; direct CI activation, supplied from the host's central pipeline selection. Requires at least one selected tool. |
 | `package_name` | str | Empty; question default. |
 | `distribution_name` | str | Derived from the package name, otherwise empty; question default override. |
 | `tools` | list[str] | `pytest`, `ruff`, `mypy`; question default. |
@@ -49,8 +47,7 @@ Fields in `python.vars`:
 | Variable | Type | Meaning |
 | --- | --- | --- |
 | `enabled` | bool | Effective activation. |
-| `gitlab_available` | bool | Host-supplied GitLab availability. |
-| `gitlab_pipeline` | bool | Effective CI selection: enabled, GitLab available, tools selected, and the question answered true. |
+| `gitlab_pipeline` | bool | Effective CI activation: enabled, requested by the host, and tools selected. |
 | `package_name`, `distribution_name` | str | Answered production-package and distribution names. |
 | `tools` | list[str] | Answered tool selection. |
 | `testpackage_name` | str | Answered test-package name. |

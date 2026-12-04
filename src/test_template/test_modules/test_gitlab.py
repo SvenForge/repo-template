@@ -36,17 +36,21 @@ GITLAB_CONTEXT = module_context(
         ),
         pytest.param(
             ModuleCase(
-                inputs={'has_pipeline_files': True, 'has_pages': True, 'has_readme': True, 'repository_path': 'group/widget'},
-                answers={'gitlab_pipeline': []},
+                inputs={'registered_pipelines': {'sphinx': 'Build documentation', 'custom': 'Run custom checks'}, 'has_readme': True, 'repository_path': 'group/widget'},
+                answers={'gitlab_pipeline': ['sphinx', 'custom']},
                 expected={
-                    'vars': {'pipeline': [], 'has_pipeline_files': True, 'pages_url': 'https://group.gitlab.io/widget/', 'development_repository_host': 'gitlab.com', 'development_repository_path': 'group/widget'},
+                    'vars': {'pipeline': ['sphinx', 'custom'], 'registered_pipelines': {'custom': 'Run custom checks'}, 'pages_url': 'https://group.gitlab.io/widget/'},
                     'files': [
                         {'path': '.gitlab-ci.yml', 'template': 'files/gitlab-ci.yml.jinja'},
                     ],
                     'contributions': [{'target': 'core.readme.documentation', 'template': 'fragments/readme.documentation.md.jinja'}],
                 },
             ),
-            id='module-pipeline-without-built-in-jobs',
+            id='injected-pipelines-without-built-in-jobs',
+        ),
+        pytest.param(
+            ModuleCase(inputs={'registered_pipelines': {'custom': 'Run custom checks'}}, expected={'vars': {'pipeline': ['copier', 'demo', 'custom']}}),
+            id='injected-pipelines-selected-by-default',
         ),
     ],
 )

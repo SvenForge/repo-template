@@ -4,8 +4,7 @@ sphinx_defaults:
   when: false
   default:
     enabled: true
-    gitlab_available: false
-    gitlab_pipeline: true
+    gitlab_pipeline: false
     needs: false
     needs_pages:
       - requirements
@@ -56,15 +55,6 @@ sphinx_needs_pages:
   default: "{{ sphinx_inputs.needs_pages | default(sphinx_defaults.needs_pages) | to_json }}"
   when: "{{ (sphinx_inputs.enabled | default(sphinx_defaults.enabled)) and sphinx_needs }}"
 
-sphinx_gitlab_pipeline:
-  type: bool
-  help: "[Sphinx] Include GitLab CI jobs for the documentation?"
-  qmark: "📚"
-  default: "{{ sphinx_inputs.gitlab_pipeline | default((sphinx_inputs.gitlab_available | default(sphinx_defaults.gitlab_available)) and sphinx_defaults.gitlab_pipeline) }}"
-  when: >-
-    {{ (sphinx_inputs.enabled | default(sphinx_defaults.enabled))
-      and (sphinx_inputs.gitlab_available | default(sphinx_defaults.gitlab_available)) }}
-
 # Module Outputs
 sphinx:
   type: yaml
@@ -75,7 +65,7 @@ sphinx:
       api_packages=sphinx_api_packages,
       needs=sphinx_needs,
       needs_pages=sphinx_needs_pages,
-      gitlab_pipeline=vars.enabled and vars.gitlab_available and sphinx_gitlab_pipeline,
+      gitlab_pipeline=vars.enabled and vars.gitlab_pipeline,
       year=sphinx_inputs.year if sphinx_inputs.year is defined else '%Y' | strftime | int,
     ) -%}
     vars: {{ vars | to_json }}

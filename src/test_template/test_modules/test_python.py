@@ -32,7 +32,7 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
     [
         pytest.param(
             ModuleCase(
-                inputs={'gitlab_available': True},
+                inputs={'gitlab_pipeline': True},
                 expected={
                     'vars': {'testpackage_name': 'test_my_repository'},
                     'files': [
@@ -47,8 +47,8 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
             ),
             id='development-tools',
         ),
-        pytest.param(ModuleCase(inputs={'gitlab_available': True, 'tools': []}, expected={'files': []}), id='no-ci-without-tools'),
-        pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_available': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
+        pytest.param(ModuleCase(inputs={'tools': []}, expected={'files': []}), id='no-tools-without-ci'),
+        pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_pipeline': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
         pytest.param(
             ModuleCase(
                 inputs={'repository_name': 'Widget'},

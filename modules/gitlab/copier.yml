@@ -4,12 +4,10 @@ gitlab_defaults:
   when: false
   default:
     enabled: true
-    pipeline:
-      - copier
-      - demo
-    has_pipeline_files: false
+    registered_pipelines:
+      copier: Check for Copier template updates
+      demo: Run the demonstration job
     pages_url: ''
-    has_pages: false
     repository_host: gitlab.com
     repository_path: ''
     has_readme: false
@@ -26,13 +24,20 @@ gitlab_inputs:
 # Module Questions
 gitlab_pipeline:
   type: str
-  help: "[GitLab] Which built-in jobs do you want in the CI/CD pipeline?"
+  help: "[GitLab] Which pipelines do you want to include?"
   qmark: "🦊"
   multiselect: true
-  choices:
-    Check for Copier template updates: copier
-    Run the demonstration job: demo
-  default: "{{ gitlab_inputs.pipeline | default(gitlab_defaults.pipeline) | to_json }}"
+  choices: |
+    {%- set pipelines = dict(gitlab_defaults.registered_pipelines, **(gitlab_inputs.registered_pipelines | default({}, true))) %}
+    {%- for name, label in pipelines.items() %}
+    {{ label | to_json }}: {{ name | to_json }}
+    {%- endfor %}
+  default: |
+    {%- if gitlab_inputs.pipeline is defined -%}
+    {{ gitlab_inputs.pipeline | to_json }}
+    {%- else -%}
+    {{ dict(gitlab_defaults.registered_pipelines, **(gitlab_inputs.registered_pipelines | default({}, true))).keys() | list | to_json }}
+    {%- endif -%}
   when: "{{ gitlab_inputs.enabled | default(gitlab_defaults.enabled) }}"
 
 gitlab_pages_url:
@@ -55,7 +60,7 @@ gitlab_pages_url:
     {%- endif -%}
   when: >-
     {%- set vars = dict(gitlab_defaults, **gitlab_inputs) -%}
-    {{ vars.enabled and vars.has_readme and vars.has_pages }}
+    {{ vars.enabled and vars.has_readme and 'sphinx' in gitlab_pipeline }}
 
 # Module Outputs
 gitlab:
@@ -64,6 +69,7 @@ gitlab:
   default: |
     {%- set vars = dict(gitlab_defaults, **gitlab_inputs) -%}
     {%- set vars = dict(vars,
+      registered_pipelines=dict(gitlab_defaults.registered_pipelines, **(gitlab_inputs.registered_pipelines | default({}, true))),
       pipeline=gitlab_pipeline,
       pages_url=gitlab_pages_url,
       development_repository_host=gitlab_inputs.development_repository_host | default(vars.repository_host),
@@ -77,10 +83,10 @@ gitlab:
         template: files/issue.md.jinja
       - path: .gitlab/merge_request_templates/default.md
         template: files/merge_request.md.jinja
-      {%- if vars.pipeline or vars.has_pipeline_files %}
+      {%- if vars.pipeline %}
       - path: .gitlab-ci.yml
         template: files/gitlab-ci.yml.jinja
-      {%- for pipeline in vars.pipeline %}
+      {%- for pipeline in vars.pipeline if pipeline in gitlab_defaults.registered_pipelines %}
       - path: .gitlab/ci/{{ pipeline }}.yml
         template: files/ci/{{ pipeline }}.yml.jinja
       {%- endfor %}
@@ -96,7 +102,7 @@ gitlab:
         template: fragments/setup.sh.jinja
       - target: codex.maintenance
         template: fragments/maintenance.sh.jinja
-      {%- if vars.has_pages and vars.pages_url %}
+      {%- if 'sphinx' in vars.pipeline and vars.pages_url %}
       - target: core.readme.documentation
         template: fragments/readme.documentation.md.jinja
       {%- endif %}

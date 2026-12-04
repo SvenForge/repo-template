@@ -1,13 +1,13 @@
 # GitLab
 
-Generate GitLab issue/MR templates, the root CI/CD configuration, and optional Copier and demonstration jobs. Each module owns and selects its pipeline YAML files.
+Generate GitLab issue/MR templates and select pipelines in one checklist. The host supplies options for other modules; each module owns its pipeline YAML files.
 
 ## Questions and choices
 
 | Answer | Decision |
 | --- | --- |
-| `gitlab_pipeline` | Select Copier update checks and/or a demonstration job; both are selected by default. Other modules select their own CI files. Clear all choices and deselect those files to omit the root pipeline. |
-| `gitlab_pages_url` | Optional documentation URL, asked when the host supplies Pages jobs and a README is present. On `gitlab.com`, the default is derived from the publication repository path; review it for your project's actual Pages configuration. An explicit answer overrides the default. |
+| `gitlab_pipeline` | Select Copier update checks, a demonstration job, and pipelines registered by the host. All available pipelines are selected by default. Clear all choices to omit the root pipeline and pipeline files. |
+| `gitlab_pages_url` | Optional documentation URL, asked when the Sphinx pipeline is selected and a README is present. On `gitlab.com`, the default is derived from the publication repository path; review it for your project's actual Pages configuration. An explicit answer overrides the default. |
 
 ## After generation
 
@@ -30,10 +30,9 @@ Supply `gitlab_inputs` after including the module. See the [module guide][module
 | Input | Type | Standalone fallback and role |
 | --- | --- | --- |
 | `enabled` | bool | `true`; direct activation. |
-| `pipeline` | list[str] | `copier`, `demo`; question default for this module's built-in jobs. |
-| `has_pipeline_files` | bool | `false`; the host supplies other modules' `.gitlab/ci/*.yml` files, requiring the root pipeline even when no built-in jobs are selected. |
+| `registered_pipelines` | dict[str, str] | Empty; external pipeline names mapped to choice labels, merged after the built-in `copier` and `demo` options. |
+| `pipeline` | list[str] | All available pipeline names; question default override. An empty list selects none. |
 | `pages_url` | str | Derived for `gitlab.com` plus a repository path, otherwise empty; question default override. |
-| `has_pages` | bool | `false`; the host supplies Pages jobs, enabling the Pages URL question and README link. |
 | `repository_host`, `repository_path` | str | `gitlab.com`, empty; publication metadata for the Pages default. |
 | `development_repository_host`, `development_repository_path` | str | Inherit the corresponding publication metadata when omitted; direct development location for authentication and agent guidance. An explicit empty path leaves the project unspecified. |
 | `has_readme` | bool | `false`; controls Pages URL question visibility. |
@@ -46,10 +45,9 @@ Fields in `gitlab.vars`:
 | Variable | Type | Meaning |
 | --- | --- | --- |
 | `enabled` | bool | Effective activation. |
-| `pipeline` | list[str] | Answered selection of this module's built-in jobs. |
-| `has_pipeline_files` | bool | Host-supplied availability of other pipeline files. |
+| `registered_pipelines` | dict[str, str] | Built-in and host-supplied pipeline options with their labels. |
+| `pipeline` | list[str] | Answered selection of pipelines. |
 | `pages_url` | str | Answered documentation URL. |
-| `has_pages` | bool | Host-supplied availability of Pages jobs. |
 | `repository_host`, `repository_path` | str | Publication location used for the Pages default. |
 | `development_repository_host`, `development_repository_path` | str | Effective development location for authentication and project targeting. |
 | `has_readme` | bool | Host-supplied README availability. |
@@ -61,11 +59,11 @@ Fields in `gitlab.vars`:
 | --- | --- | --- |
 | `.gitlab/issue_templates/default.md` | Enabled. | Issue description template. |
 | `.gitlab/merge_request_templates/default.md` | Enabled. | Merge request description template. |
-| `.gitlab-ci.yml` | Enabled and either built-in jobs selected or `has_pipeline_files` true. | CI workflow and wildcard include for `.gitlab/ci/*.yml`. |
+| `.gitlab-ci.yml` | Enabled and pipeline selection is nonempty. | CI workflow and wildcard include for `.gitlab/ci/*.yml`. |
 | `.gitlab/ci/copier.yml` | Enabled and `copier` selected. | Copier update-check jobs. |
 | `.gitlab/ci/demo.yml` | Enabled and `demo` selected. | Demonstration job. |
 
-Other modules declare their own `.gitlab/ci/<name>.yml` files in their file manifests. The host sets `has_pipeline_files` from those manifests. Every generated CI file is included automatically; a module deselects its pipeline by omitting its file. Keep the built-in `copier` and `demo` paths reserved for this module.
+The host registers external options through `registered_pipelines`, evaluates GitLab before their providers, and passes `gitlab.vars.pipeline` selections into those modules' inputs. Each selected provider must generate its own `.gitlab/ci/<name>.yml` containing runnable jobs; deselected providers omit their files. The wildcard includes every generated CI file. Keep the built-in `copier` and `demo` paths reserved for this module.
 
 Prefix job names with the pipeline name, such as `<pipeline>:build`, to avoid collisions between included files. Use `needs` to start jobs as soon as their dependencies finish, and `needs: []` for jobs that can start immediately.
 
@@ -82,7 +80,7 @@ No receiving targets.
 | `agents.sections` | Enabled. | GitLab development workflow as a Markdown section. |
 | `codex.setup` | Enabled. | Bash statements installing/authenticating the GitLab CLI. |
 | `codex.maintenance` | Enabled. | Bash statements checking cached GitLab authentication. |
-| `core.readme.documentation` | Enabled, `has_pages` true, and Pages URL nonempty. | Markdown documentation link. |
+| `core.readme.documentation` | Enabled, Sphinx pipeline selected, and Pages URL nonempty. | Markdown documentation link. |
 
 Contributions render only when the host supplies the matching receiving files/targets.
 
