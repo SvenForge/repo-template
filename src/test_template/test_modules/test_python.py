@@ -14,14 +14,17 @@ PYTHON_VARIABLES = {
     'testpackage_name': 'test_acme_widget',
     'tools': ['pytest', 'ruff', 'mypy'],
     'has_distribution': True,
+    'gitlab_image': 'python:3.13-bookworm',
 }
 PYTHON_CONTEXT = module_context('python', **PYTHON_VARIABLES)
 DEVELOPMENT_CONTEXT = module_context('python', **{**PYTHON_VARIABLES, 'has_distribution': False, 'package_name': ''})
-PIPELINE_CONTEXT = {**PYTHON_CONTEXT, 'pyproject': {'vars': {'python_version': '3.13'}}}
 CONTRIBUTED_PIPELINE_CONTEXT = {
     **PYTHON_CONTEXT,
-    'pyproject': {'vars': {'python_version': '3.13', 'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
-    'contributions': [{'target': 'gitlab.python.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'}],
+    'pyproject': {'vars': {'python_version': '3.14', 'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
+    'contributions': [
+        {'target': 'gitlab.python.image', 'template': 'modules/pyproject/fragments/gitlab.image.yml.jinja'},
+        {'target': 'gitlab.python.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
+    ],
 }
 
 
@@ -30,20 +33,23 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
     [
         pytest.param(
             ModuleCase(
+                inputs={'gitlab_pipeline': True},
                 expected={
                     'vars': {'testpackage_name': 'test_my_repository'},
                     'files': [
                         {'path': 'src/test_my_repository/test_self.py', 'template': 'files/testpackage/test_self.py.jinja'},
+                        {'path': '.gitlab/ci/python.yml', 'template': 'files/gitlab-ci.yml.jinja'},
                     ],
                     'contributions': [
                         {'target': 'core.gitignore', 'template': 'fragments/gitignore.jinja'},
                         {'target': 'pyproject.dev_dependencies', 'template': 'fragments/dev_dependencies.toml.jinja'},
-                        {'target': 'gitlab.pipeline.python', 'template': 'fragments/gitlab.pipeline.yml.jinja'},
                     ],
                 },
             ),
             id='development-tools',
         ),
+        pytest.param(ModuleCase(inputs={'gitlab_pipeline': True, 'tools': []}, expected={'files': []}), id='no-ci-without-tools'),
+        pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_pipeline': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
         pytest.param(
             ModuleCase(
                 inputs={'repository_name': 'Widget'},
@@ -187,7 +193,7 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
     [
         pytest.param(
             RenderCase(
-                context=PIPELINE_CONTEXT,
+                context=PYTHON_CONTEXT,
                 parse=yaml.safe_load,
                 expected={
                     '.python:base': {'image': 'python:3.13-bookworm', 'before_script': []},
@@ -205,10 +211,10 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
             id='python-tools',
         ),
         pytest.param(
-            RenderCase(context=CONTRIBUTED_PIPELINE_CONTEXT, parse=yaml.safe_load, expected={'.python:base': {'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
-            id='contributed-uv-setup',
+            RenderCase(context=CONTRIBUTED_PIPELINE_CONTEXT, parse=yaml.safe_load, expected={'.python:base': {'image': 'python:3.14-bookworm', 'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
+            id='contributed-runtime-and-uv-setup',
         ),
     ],
 )
 def test_gitlab_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/python/fragments/gitlab.pipeline.yml.jinja', case)
+    check_template('modules/python/files/gitlab-ci.yml.jinja', case)

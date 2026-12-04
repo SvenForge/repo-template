@@ -87,9 +87,9 @@ gitlab:
       {%- if vars.pipeline %}
       - path: .gitlab-ci.yml
         template: files/gitlab-ci.yml.jinja
-      {%- for name in vars.pipeline %}
+      {%- for name in ['copier', 'demo'] if name in vars.pipeline %}
       - path: .gitlab/ci/{{ name }}.yml
-        template: files/ci/template.yml.jinja
+        template: files/ci/{{ name }}.yml.jinja
       {%- endfor %}
       {%- endif %}
       {%- endif %}
@@ -107,9 +107,5 @@ gitlab:
       - target: core.readme.documentation
         template: fragments/readme.documentation.md.jinja
       {%- endif %}
-      - target: gitlab.pipeline.copier
-        template: fragments/copier.yml.jinja
-      - target: gitlab.pipeline.demo
-        template: fragments/demo.yml.jinja
       {%- endif %}
       {%- endfilter %}

@@ -84,6 +84,7 @@ All preserve aggregate contribution order. The last two targets exist only when 
 | `codex.setup` | Enabled and install mode is `dependencies` or `editable`. | Bash package/dependency installation statements. |
 | `codex.maintenance` | Enabled and install mode is `dependencies` or `editable`. | The same installation statements for refresh. |
 | `devcontainer.postCreateCommand` | Enabled and install mode is `dependencies` or `editable`. | Named JSON installation command member, without an enclosing object or trailing comma. |
+| `gitlab.python.image`, `gitlab.sphinx.image` | Enabled. | YAML image name using the selected Python version. |
 | `gitlab.python.before_script` | Enabled and install mode is `dependencies` or `editable`. | YAML command sequence items for CI bootstrap, installation, and interpreter activation. |
 | `gitlab.sphinx.before_script` | The same installation condition. | The same CI fragment, reused for documentation jobs. |
 | `devcontainer.settings` | Installation enabled and uv selected. | JSON interpreter-setting member without an enclosing object or trailing comma. |

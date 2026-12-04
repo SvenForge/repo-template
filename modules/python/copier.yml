@@ -4,6 +4,8 @@ python_defaults:
   when: false
   default:
     enabled: true
+    gitlab_pipeline: false
+    gitlab_image: python:3.12-bookworm
     package_name: ''
     distribution_name: ''
     tools:
@@ -98,6 +100,10 @@ python:
     files:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
+      {%- if vars.gitlab_pipeline and vars.tools %}
+      - path: .gitlab/ci/python.yml
+        template: files/gitlab-ci.yml.jinja
+      {%- endif %}
       {%- if vars.package_name %}
       - path: src/{{ vars.package_name }}/__init__.py
         template: files/package/__init__.py.jinja
@@ -130,8 +136,6 @@ python:
       {%- if vars.tools %}
       - target: pyproject.dev_dependencies
         template: fragments/dev_dependencies.toml.jinja
-      - target: gitlab.pipeline.python
-        template: fragments/gitlab.pipeline.yml.jinja
       {%- endif %}
       {%- endif %}
       {%- endfilter %}

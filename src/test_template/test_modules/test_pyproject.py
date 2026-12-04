@@ -66,6 +66,8 @@ SPHINX_CONTEXT = {
                 expected={
                     'vars': {'install': 'dependencies', 'python_version': '3.13'},
                     'contributions': [
+                        {'target': 'gitlab.python.image', 'template': 'fragments/gitlab.image.yml.jinja'},
+                        {'target': 'gitlab.sphinx.image', 'template': 'fragments/gitlab.image.yml.jinja'},
                         {'target': 'pyproject.sections', 'template': 'fragments/project.toml.jinja'},
                         {'target': 'pyproject.sections', 'template': 'fragments/dependency.toml.jinja'},
                         {'target': 'codex.setup', 'template': 'fragments/setup-uv.sh.jinja'},
@@ -218,6 +220,16 @@ def test_post_create_command(check_template: TemplateCheck, case: RenderCase) ->
 )
 def test_ci_setup(check_template: TemplateCheck, case: RenderCase) -> None:
     check_template('modules/pyproject/fragments/gitlab.before_script.yml.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(RenderCase(context=PROJECT_CONTEXT, parse=yaml.safe_load, expected='python:3.13-bookworm'), id='selected-python-version'),
+    ],
+)
+def test_ci_image(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/pyproject/fragments/gitlab.image.yml.jinja', case)
 
 
 @pytest.mark.parametrize(

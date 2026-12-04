@@ -1,4 +1,0 @@
-{%- set name = file.path.split('/') | last | replace('.yml', '') -%}
-{%- for contribution in contributions | selectattr('target', 'equalto', 'gitlab.pipeline.' ~ name) -%}
-{% include contribution.template %}
-{%- endfor -%}

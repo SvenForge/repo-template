@@ -4,6 +4,8 @@ sphinx_defaults:
   when: false
   default:
     enabled: true
+    gitlab_pipeline: false
+    gitlab_image: python:3.12-bookworm
     needs: false
     needs_pages:
       - requirements
@@ -70,6 +72,10 @@ sphinx:
     files:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
+      {%- if vars.gitlab_pipeline %}
+      - path: .gitlab/ci/sphinx.yml
+        template: files/gitlab-ci.yml.jinja
+      {%- endif %}
       - path: doc/sphinx/conf.py
         template: files/conf.py.jinja
       - path: doc/sphinx/index.md
@@ -99,7 +105,5 @@ sphinx:
         template: fragments/gitignore.jinja
       - target: pyproject.dev_dependencies
         template: fragments/dev_dependencies.toml.jinja
-      - target: gitlab.pipeline.sphinx
-        template: fragments/gitlab.pipeline.yml.jinja
       {%- endif %}
       {%- endfilter %}

@@ -69,6 +69,10 @@ pyproject:
     contributions:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
+      - target: gitlab.python.image
+        template: fragments/gitlab.image.yml.jinja
+      - target: gitlab.sphinx.image
+        template: fragments/gitlab.image.yml.jinja
       - target: pyproject.sections
         template: fragments/project.toml.jinja
       {%- if vars.has_dependency_groups %}

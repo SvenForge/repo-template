@@ -13,14 +13,17 @@ SPHINX_VARIABLES = {
     'has_license': True,
     'api_packages': ['widget', 'test_widget'],
     'needs': True,
+    'gitlab_image': 'python:3.13-bookworm',
 }
 SPHINX_CONTEXT = module_context('sphinx', **SPHINX_VARIABLES)
 MINIMAL_CONTEXT = module_context('sphinx', **{**SPHINX_VARIABLES, 'has_readme': False, 'has_license': False, 'api_packages': [], 'needs': False})
-PIPELINE_CONTEXT = {**SPHINX_CONTEXT, 'pyproject': {'vars': {'python_version': '3.13'}}}
 CONTRIBUTED_PIPELINE_CONTEXT = {
     **SPHINX_CONTEXT,
-    'pyproject': {'vars': {'python_version': '3.13', 'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
-    'contributions': [{'target': 'gitlab.sphinx.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'}],
+    'pyproject': {'vars': {'python_version': '3.14', 'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
+    'contributions': [
+        {'target': 'gitlab.sphinx.image', 'template': 'modules/pyproject/fragments/gitlab.image.yml.jinja'},
+        {'target': 'gitlab.sphinx.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
+    ],
 }
 
 
@@ -29,22 +32,24 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
     [
         pytest.param(
             ModuleCase(
+                inputs={'gitlab_pipeline': True},
                 expected={
                     'vars': {'repository_name': 'My Repository', 'needs': False},
                     'files': [
                         {'path': 'doc/sphinx/conf.py', 'template': 'files/conf.py.jinja'},
                         {'path': 'doc/sphinx/index.md', 'template': 'files/index.md.jinja'},
                         {'path': 'doc/notes.md', 'template': 'files/notes.md.jinja'},
+                        {'path': '.gitlab/ci/sphinx.yml', 'template': 'files/gitlab-ci.yml.jinja'},
                     ],
                     'contributions': [
                         {'target': 'pyproject.dev_dependencies', 'template': 'fragments/dev_dependencies.toml.jinja'},
                         {'target': 'core.gitignore', 'template': 'fragments/gitignore.jinja'},
-                        {'target': 'gitlab.pipeline.sphinx', 'template': 'fragments/gitlab.pipeline.yml.jinja'},
                     ],
                 },
             ),
             id='defaults',
         ),
+        pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_pipeline': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
         pytest.param(
             ModuleCase(
                 inputs={'python_packages': ['widget', 'test_widget'], 'year': 2026},
@@ -211,7 +216,7 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
     [
         pytest.param(
             RenderCase(
-                context=PIPELINE_CONTEXT,
+                context=SPHINX_CONTEXT,
                 parse=yaml.safe_load,
                 expected={
                     '.sphinx:base': {'image': 'python:3.13-bookworm', 'before_script': []},
@@ -222,12 +227,12 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
             id='documentation-build-and-pages',
         ),
         pytest.param(
-            RenderCase(context=CONTRIBUTED_PIPELINE_CONTEXT, parse=yaml.safe_load, expected={'.sphinx:base': {'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
-            id='contributed-uv-setup',
+            RenderCase(context=CONTRIBUTED_PIPELINE_CONTEXT, parse=yaml.safe_load, expected={'.sphinx:base': {'image': 'python:3.14-bookworm', 'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
+            id='contributed-runtime-and-uv-setup',
         ),
         pytest.param(
             RenderCase(
-                context={**PIPELINE_CONTEXT, 'contributions': [{'target': 'gitlab.sphinx.needs', 'template': 'src/test_template/fixtures/needs.yml.jinja'}]},
+                context={**SPHINX_CONTEXT, 'contributions': [{'target': 'gitlab.sphinx.needs', 'template': 'src/test_template/fixtures/needs.yml.jinja'}]},
                 parse=yaml.safe_load,
                 expected={'sphinx:build': {'needs': [{'job': 'latex:build', 'optional': True}]}},
             ),
@@ -236,4 +241,4 @@ def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
     ],
 )
 def test_gitlab_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/sphinx/fragments/gitlab.pipeline.yml.jinja', case)
+    check_template('modules/sphinx/files/gitlab-ci.yml.jinja', case)

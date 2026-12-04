@@ -1,7 +1,14 @@
 # Python Pipeline Definition
 
 .python:base:
-  image: python:{{ pyproject.vars.python_version }}-bookworm
+  image:
+{%- for contribution in contributions | selectattr('target', 'equalto', 'gitlab.python.image') %}
+{% filter trim('\r\n') | indent(4, true) -%}
+{% include contribution.template %}
+{%- endfilter %}
+{%- else %}
+    {{ python.vars.gitlab_image | to_json }}
+{%- endfor %}
   before_script:
 {%- for contribution in contributions | selectattr('target', 'equalto', 'gitlab.python.before_script') %}
 {% filter trim('\r\n') | indent(4, true) -%}

@@ -33,6 +33,8 @@ Supply `python_inputs` after including the module. See the [module guide][module
 | Input | Type | Standalone fallback and role |
 | --- | --- | --- |
 | `enabled` | bool | `true`; direct activation. |
+| `gitlab_pipeline` | bool | `false`; generate the Python GitLab CI file when tools are selected. |
+| `gitlab_image` | str | `python:3.12-bookworm`; fallback CI image when no image contribution is supplied. |
 | `package_name` | str | Empty; question default. |
 | `distribution_name` | str | Derived from the package name, otherwise empty; question default override. |
 | `tools` | list[str] | `pytest`, `ruff`, `mypy`; question default. |
@@ -46,6 +48,8 @@ Fields in `python.vars`:
 | Variable | Type | Meaning |
 | --- | --- | --- |
 | `enabled` | bool | Effective activation. |
+| `gitlab_pipeline` | bool | Whether to generate the GitLab CI file when tools are selected. |
+| `gitlab_image` | str | Fallback CI image. |
 | `package_name`, `distribution_name` | str | Answered production-package and distribution names. |
 | `tools` | list[str] | Answered tool selection. |
 | `testpackage_name` | str | Answered test-package name. |
@@ -60,14 +64,18 @@ Fields in `python.vars`:
 | `src/<testpackage>/__init__.py` | Enabled and pytest is selected. | Test package scaffold. |
 | `src/<testpackage>/test_self.py` | Enabled and pytest is selected. | Test discovery smoke check. |
 | `src/<testpackage>/test_import.py` | Enabled, pytest selected, and package name nonempty. | Production-package import smoke check. |
+| `.gitlab/ci/python.yml` | Enabled, `gitlab_pipeline` true, and at least one tool selected. | GitLab CI jobs for the selected tools. |
+
+The host registers `python` as an available GitLab pipeline when this file is generated. Pipeline selection controls whether GitLab includes the file.
 
 ### Receiving targets
 
 | Target | Destination | Fragment contract |
 | --- | --- | --- |
+| `gitlab.python.image` | `image` value of the Python CI base job. | At most one contribution containing a YAML image name or image mapping. Replaces `gitlab_image`. |
 | `gitlab.python.before_script` | `before_script` sequence of the Python CI base job. | Nonempty YAML command sequence items, without a surrounding key. |
 
-The receiver adds four-space indentation and preserves aggregate contribution order. Without contributions, `before_script` is an empty sequence; the jobs do not install dependencies themselves. Quote command scalars when YAML syntax requires it.
+The receivers add four-space indentation and preserve aggregate contribution order. Without contributions, the image uses `gitlab_image` and `before_script` is an empty sequence; the jobs do not install dependencies themselves. Quote command scalars when YAML syntax requires it.
 
 ### Emitted contributions
 
@@ -77,7 +85,6 @@ The receiver adds four-space indentation and preserves aggregate contribution or
 | `pyproject.sections` | `has_distribution` is true. | Setuptools/build TOML configuration. |
 | `pyproject.sections` | Enabled, for each selected tool. | Tool-specific TOML sections. |
 | `pyproject.dev_dependencies` | Enabled and at least one tool selected. | Quoted dependency entries with trailing commas. |
-| `gitlab.pipeline.python` | Enabled and at least one tool selected. | GitLab CI jobs for the selected tools, using the Python version from `pyproject.vars.python_version`. |
 
 The host must supply matching receiving files/targets and wire distribution metadata and installation policy as appropriate. This module does not own `pyproject.toml`.
 

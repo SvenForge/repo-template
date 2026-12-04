@@ -11,6 +11,7 @@ GITLAB_CONTEXT = module_context(
     development_repository_host='gitlab.example.com',
     development_repository_path='team/widget',
     copier_version='9.17.2',
+    pipeline=['copier', 'custom'],
     pages_url='https://group.gitlab.io/widget/',
 )
 
@@ -26,11 +27,11 @@ GITLAB_CONTEXT = module_context(
                         {'path': '.gitlab/issue_templates/default.md', 'template': 'files/issue.md.jinja'},
                         {'path': '.gitlab/merge_request_templates/default.md', 'template': 'files/merge_request.md.jinja'},
                         {'path': '.gitlab-ci.yml', 'template': 'files/gitlab-ci.yml.jinja'},
-                        {'path': '.gitlab/ci/copier.yml', 'template': 'files/ci/template.yml.jinja'},
+                        {'path': '.gitlab/ci/copier.yml', 'template': 'files/ci/copier.yml.jinja'},
+                        {'path': '.gitlab/ci/demo.yml', 'template': 'files/ci/demo.yml.jinja'},
                     ],
                     'contributions': [
                         {'target': 'agents.sections', 'template': 'fragments/AGENTS.md.jinja'},
-                        {'target': 'gitlab.pipeline.copier', 'template': 'fragments/copier.yml.jinja'},
                     ],
                 },
             ),
@@ -48,8 +49,7 @@ GITLAB_CONTEXT = module_context(
                 expected={
                     'vars': {'pipeline': ['python', 'sphinx'], 'pages_url': 'https://group.gitlab.io/widget/', 'development_repository_host': 'gitlab.com', 'development_repository_path': 'group/widget'},
                     'files': [
-                        {'path': '.gitlab/ci/python.yml', 'template': 'files/ci/template.yml.jinja'},
-                        {'path': '.gitlab/ci/sphinx.yml', 'template': 'files/ci/template.yml.jinja'},
+                        {'path': '.gitlab-ci.yml', 'template': 'files/gitlab-ci.yml.jinja'},
                     ],
                     'contributions': [{'target': 'core.readme.documentation', 'template': 'fragments/readme.documentation.md.jinja'}],
                 },
@@ -65,32 +65,14 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(parse=yaml.safe_load, expected={'include': [{'local': '.gitlab/ci/*.yml'}]}), id='included-jobs'),
+        pytest.param(
+            RenderCase(context=GITLAB_CONTEXT, parse=yaml.safe_load, expected={'include': [{'local': '.gitlab/ci/copier.yml'}, {'local': '.gitlab/ci/custom.yml'}]}),
+            id='selected-built-in-and-registered-pipeline',
+        ),
     ],
 )
 def test_root_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
     check_template('modules/gitlab/files/gitlab-ci.yml.jinja', case)
-
-
-@pytest.mark.parametrize(
-    'case',
-    [
-        pytest.param(
-            RenderCase(
-                context={
-                    **GITLAB_CONTEXT,
-                    'file': {'path': '.gitlab/ci/copier.yml', 'template': 'modules/gitlab/files/ci/template.yml.jinja'},
-                    'contributions': [{'target': 'gitlab.pipeline.copier', 'template': 'modules/gitlab/fragments/copier.yml.jinja'}],
-                },
-                parse=yaml.safe_load,
-                expected={'copier:check': {'script': ['copier check-update']}},
-            ),
-            id='contributed-pipeline',
-        ),
-    ],
-)
-def test_pipeline_file(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/gitlab/files/ci/template.yml.jinja', case)
 
 
 @pytest.mark.parametrize(
@@ -110,7 +92,7 @@ def test_pipeline_file(check_template: TemplateCheck, case: RenderCase) -> None:
     ],
 )
 def test_copier_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/gitlab/fragments/copier.yml.jinja', case)
+    check_template('modules/gitlab/files/ci/copier.yml.jinja', case)
 
 
 @pytest.mark.parametrize(
@@ -120,7 +102,7 @@ def test_copier_pipeline(check_template: TemplateCheck, case: RenderCase) -> Non
     ],
 )
 def test_demo_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/gitlab/fragments/demo.yml.jinja', case)
+    check_template('modules/gitlab/files/ci/demo.yml.jinja', case)
 
 
 @pytest.mark.parametrize(
