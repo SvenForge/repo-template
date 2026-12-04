@@ -47,7 +47,17 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
             ),
             id='development-tools',
         ),
-        pytest.param(ModuleCase(inputs={'tools': []}, expected={'files': []}), id='no-tools-without-ci'),
+        pytest.param(
+            ModuleCase(
+                inputs={'gitlab_pipeline': True},
+                answers={'python_tools': []},
+                expected={
+                    'vars': {'gitlab_pipeline': True, 'tools': []},
+                    'files': [{'path': '.gitlab/ci/python.yml', 'template': 'files/gitlab-ci.yml.jinja'}],
+                },
+            ),
+            id='ci-without-tools',
+        ),
         pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_pipeline': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
         pytest.param(
             ModuleCase(

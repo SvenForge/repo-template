@@ -63,7 +63,7 @@ Fields in `gitlab.vars`:
 | `.gitlab/ci/copier.yml` | Enabled and `copier` selected. | Copier update-check jobs. |
 | `.gitlab/ci/demo.yml` | Enabled and `demo` selected. | Demonstration job. |
 
-The host registers external options through `registered_pipelines`, evaluates GitLab before their providers, and passes `gitlab.vars.pipeline` selections into those modules' inputs. Each selected provider must generate its own `.gitlab/ci/<name>.yml` containing runnable jobs; deselected providers omit their files. The wildcard includes every generated CI file. Keep the built-in `copier` and `demo` paths reserved for this module.
+The host registers external options through `registered_pipelines`, evaluates GitLab before their providers, and passes `gitlab.vars.pipeline` selections into those modules' inputs. Each selected provider generates its own `.gitlab/ci/<name>.yml`; deselected providers omit their files. The wildcard includes every generated CI file. Keep the built-in `copier` and `demo` paths reserved for this module.
 
 Prefix job names with the pipeline name, such as `<pipeline>:build`, to avoid collisions between included files. Use `needs` to start jobs as soon as their dependencies finish, and `needs: []` for jobs that can start immediately.
 

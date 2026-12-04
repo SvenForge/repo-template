@@ -58,11 +58,6 @@ python_tools:
     Ruff (linting): ruff
     mypy (type checking): mypy
   default: "{{ python_inputs.tools | default(python_defaults.tools) | to_json }}"
-  validator: >-
-    {% if (python_inputs.enabled | default(python_defaults.enabled))
-      and (python_inputs.gitlab_pipeline | default(python_defaults.gitlab_pipeline)) and not python_tools %}
-    Select at least one tool for Python CI, or deselect Python in the GitLab pipeline question.
-    {% endif %}
   when: "{{ (python_inputs.enabled | default(python_defaults.enabled)) }}"
 
 python_testpackage_name:
@@ -96,7 +91,7 @@ python:
       distribution_name=python_distribution_name,
       tools=python_tools,
       testpackage_name=python_testpackage_name,
-      gitlab_pipeline=vars.enabled and vars.gitlab_pipeline and python_tools | length > 0,
+      gitlab_pipeline=vars.enabled and vars.gitlab_pipeline,
     ) -%}
     {%- set vars = dict(vars,
       has_distribution=vars.enabled and vars.package_name | length > 0 and vars.distribution_name | length > 0,
