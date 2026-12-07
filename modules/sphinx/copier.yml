@@ -105,5 +105,9 @@ sphinx:
         template: fragments/gitignore.jinja
       - target: pyproject.dev_dependencies
         template: fragments/dev_dependencies.toml.jinja
+      - target: sphinx.extensions
+        template: fragments/extensions.py.jinja
+      - target: sphinx.exclude_patterns
+        template: fragments/exclude_patterns.py.jinja
       {%- endif %}
       {%- endfilter %}

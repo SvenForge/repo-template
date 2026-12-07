@@ -19,28 +19,21 @@ copyright = {{ sphinx.vars.year | string | pprint }}
 # -- General configuration ---------------------------------------------------
 
 extensions = [
-    'myst_parser',
-    'sphinx.ext.intersphinx',
-{%- if sphinx.vars.api_packages %}
-    'sphinx.ext.apidoc',
-    'sphinx.ext.autodoc',
-    'sphinx.ext.napoleon',
-{%- endif %}
-{%- if sphinx.vars.needs %}
-    'sphinx_needs',
-{%- endif %}
+{%- for contribution in contributions | selectattr('target', 'equalto', 'sphinx.extensions') %}
+{% filter trim('\r\n') | indent(4, true) -%}
+{% include contribution.template %}
+{%- endfilter %}
+{%- endfor %}
 ]
 
 root_doc = 'doc/sphinx/index'
 needs_sphinx = '8.2'
 exclude_patterns = [
-    '.*',
-    '**/.*',
-    'AGENTS.md',
-    'CLAUDE.md',
-    'README.md',
-    'doc/sphinx/_build',
-    'template',
+{%- for contribution in contributions | selectattr('target', 'equalto', 'sphinx.exclude_patterns') %}
+{% filter trim('\r\n') | indent(4, true) -%}
+{% include contribution.template %}
+{%- endfilter %}
+{%- endfor %}
 ]
 exclude_patterns.extend(
     f'doc/sphinx/_apidoc/{path.name}'
@@ -51,6 +44,14 @@ exclude_patterns.extend(
 # -- Options for HTML output -------------------------------------------------
 
 html_theme = 'furo'
+
+html_extra_path = [
+{%- for contribution in contributions | selectattr('target', 'equalto', 'sphinx.html_extra_path') %}
+{% filter trim('\r\n') | indent(4, true) -%}
+{% include contribution.template %}
+{%- endfilter %}
+{%- endfor %}
+]
 
 html_context = {
     'body': '<meta http-equiv="refresh" content="0; url=doc/sphinx/index.html">',
@@ -147,4 +148,14 @@ needs_links = {
     },
 }
 {%- endif %}
+{%- for contribution in contributions | selectattr('target', 'equalto', 'sphinx.conf') %}
+
+{% filter trim('\r\n') %}{% include contribution.template %}{% endfilter %}
+{%- endfor %}
+
+# Skip optional artifacts that have not been built locally.
+html_extra_path = [
+    path for path in html_extra_path
+    if (Path(__file__).resolve().parent / path).exists()
+]
 {% endfilter %}
