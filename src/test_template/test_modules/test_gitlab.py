@@ -11,18 +11,8 @@ GITLAB_CONTEXT = module_context(
     development_repository_host='gitlab.example.com',
     development_repository_path='team/widget',
     copier_version='9.17.2',
-    python_version='3.13',
-    python_tools=['pytest', 'ruff', 'mypy'],
     pages_url='https://group.gitlab.io/widget/',
 )
-CONTRIBUTED_CONTEXT = {
-    **GITLAB_CONTEXT,
-    'pyproject': {'vars': {'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
-    'contributions': [
-        {'target': 'gitlab.python.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
-        {'target': 'gitlab.sphinx.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
-    ],
-}
 
 
 @pytest.mark.parametrize(
@@ -37,6 +27,7 @@ CONTRIBUTED_CONTEXT = {
                         {'path': '.gitlab/merge_request_templates/default.md', 'template': 'files/merge_request.md.jinja'},
                         {'path': '.gitlab-ci.yml', 'template': 'files/gitlab-ci.yml.jinja'},
                         {'path': '.gitlab/ci/copier.yml', 'template': 'files/ci/copier.yml.jinja'},
+                        {'path': '.gitlab/ci/demo.yml', 'template': 'files/ci/demo.yml.jinja'},
                     ],
                     'contributions': [{'target': 'agents.sections', 'template': 'fragments/AGENTS.md.jinja'}],
                 },
@@ -45,18 +36,21 @@ CONTRIBUTED_CONTEXT = {
         ),
         pytest.param(
             ModuleCase(
-                inputs={'python_enabled': True, 'python_tools': ['pytest'], 'sphinx_enabled': True, 'has_readme': True, 'repository_path': 'group/widget'},
-                answers={'gitlab_pipeline': ['python', 'sphinx']},
+                inputs={'registered_pipelines': {'sphinx': 'Build documentation', 'custom': 'Run custom checks'}, 'has_readme': True, 'repository_path': 'group/widget'},
+                answers={'gitlab_pipeline': ['sphinx', 'custom']},
                 expected={
-                    'vars': {'pipeline': ['python', 'sphinx'], 'pages_url': 'https://group.gitlab.io/widget/', 'development_repository_host': 'gitlab.com', 'development_repository_path': 'group/widget'},
+                    'vars': {'pipeline': ['sphinx', 'custom'], 'registered_pipelines': {'custom': 'Run custom checks'}, 'pages_url': 'https://group.gitlab.io/widget/'},
                     'files': [
-                        {'path': '.gitlab/ci/python.yml', 'template': 'files/ci/python.yml.jinja'},
-                        {'path': '.gitlab/ci/sphinx.yml', 'template': 'files/ci/sphinx.yml.jinja'},
+                        {'path': '.gitlab-ci.yml', 'template': 'files/gitlab-ci.yml.jinja'},
                     ],
                     'contributions': [{'target': 'core.readme.documentation', 'template': 'fragments/readme.documentation.md.jinja'}],
                 },
             ),
-            id='python-and-documentation',
+            id='injected-pipelines-without-built-in-jobs',
+        ),
+        pytest.param(
+            ModuleCase(inputs={'registered_pipelines': {'custom': 'Run custom checks'}}, expected={'vars': {'pipeline': ['copier', 'demo', 'custom']}}),
+            id='injected-pipelines-selected-by-default',
         ),
     ],
 )
@@ -67,7 +61,7 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(parse=yaml.safe_load, expected={'include': [{'local': '.gitlab/ci/*.yml'}], 'stages': ['test']}), id='included-jobs'),
+        pytest.param(RenderCase(parse=yaml.safe_load, expected={'include': [{'local': '.gitlab/ci/*.yml'}]}), id='all-generated-pipelines'),
     ],
 )
 def test_root_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
@@ -102,63 +96,6 @@ def test_copier_pipeline(check_template: TemplateCheck, case: RenderCase) -> Non
 )
 def test_demo_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
     check_template('modules/gitlab/files/ci/demo.yml.jinja', case)
-
-
-@pytest.mark.parametrize(
-    'case',
-    [
-        pytest.param(
-            RenderCase(
-                context=GITLAB_CONTEXT,
-                parse=yaml.safe_load,
-                expected={
-                    '.python:base': {'image': 'python:3.13-bookworm', 'before_script': []},
-                    'python:pytest': {'script': ['pytest']},
-                    'python:ruff': {'script': ['ruff check --output-format=gitlab --output-file=ruff-code-quality.json']},
-                    'python:mypy': {
-                        'script': [
-                            'python -m mypy --output=json > mypy.json || mypy_status=$?',
-                            'mypy-gitlab-code-quality < mypy.json > mypy-code-quality.json || exit $?',
-                            'exit "${mypy_status:-0}"',
-                        ],
-                    },
-                },
-            ),
-            id='python-tools',
-        ),
-        pytest.param(
-            RenderCase(context=CONTRIBUTED_CONTEXT, parse=yaml.safe_load, expected={'.python:base': {'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
-            id='contributed-uv-setup',
-        ),
-    ],
-)
-def test_python_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/gitlab/files/ci/python.yml.jinja', case)
-
-
-@pytest.mark.parametrize(
-    'case',
-    [
-        pytest.param(
-            RenderCase(
-                context=GITLAB_CONTEXT,
-                parse=yaml.safe_load,
-                expected={
-                    '.sphinx:base': {'before_script': []},
-                    'sphinx:build': {'script': ["make -C doc/sphinx html SPHINXOPTS='-W --keep-going'"]},
-                    'sphinx:pages': {'pages': {'publish': 'doc/sphinx/_build/html'}, 'needs': [{'job': 'sphinx:build', 'artifacts': True}]},
-                },
-            ),
-            id='documentation-build-and-pages',
-        ),
-        pytest.param(
-            RenderCase(context=CONTRIBUTED_CONTEXT, parse=yaml.safe_load, expected={'.sphinx:base': {'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
-            id='contributed-uv-setup',
-        ),
-    ],
-)
-def test_sphinx_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/gitlab/files/ci/sphinx.yml.jinja', case)
 
 
 @pytest.mark.parametrize(

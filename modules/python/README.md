@@ -22,6 +22,8 @@ Add production code and meaningful tests to the generated `src/` packages. Revie
 
 Keep the project's README current with its actual setup and checks.
 
+When the host renders a GitLab pipeline, it runs the selected tools as `python:*` jobs. Ruff and mypy jobs are generated with `allow_failure`; review their results even when the pipeline succeeds. The jobs receive setup commands through `python.gitlab.before_script`; review the generated commands before the first pipeline.
+
 ## Reuse reference
 
 Supply `python_inputs` after including the module. See the [module guide][module-guide] for precedence, path rules, and manifest conventions.
@@ -31,6 +33,7 @@ Supply `python_inputs` after including the module. See the [module guide][module
 | Input | Type | Standalone fallback and role |
 | --- | --- | --- |
 | `enabled` | bool | `true`; direct activation. |
+| `gitlab_pipeline` | bool | `false`; direct CI activation, supplied from the host's central pipeline selection. |
 | `package_name` | str | Empty; question default. |
 | `distribution_name` | str | Derived from the package name, otherwise empty; question default override. |
 | `tools` | list[str] | `pytest`, `ruff`, `mypy`; question default. |
@@ -44,6 +47,7 @@ Fields in `python.vars`:
 | Variable | Type | Meaning |
 | --- | --- | --- |
 | `enabled` | bool | Effective activation. |
+| `gitlab_pipeline` | bool | Effective CI activation: enabled and requested by the host. |
 | `package_name`, `distribution_name` | str | Answered production-package and distribution names. |
 | `tools` | list[str] | Answered tool selection. |
 | `testpackage_name` | str | Answered test-package name. |
@@ -58,10 +62,14 @@ Fields in `python.vars`:
 | `src/<testpackage>/__init__.py` | Enabled and pytest is selected. | Test package scaffold. |
 | `src/<testpackage>/test_self.py` | Enabled and pytest is selected. | Test discovery smoke check. |
 | `src/<testpackage>/test_import.py` | Enabled, pytest selected, and package name nonempty. | Production-package import smoke check. |
+| `.gitlab/ci/python.yml` | Enabled and `gitlab_pipeline` true. | GitLab CI jobs for the selected tools. |
 
 ### Receiving targets
 
-There are no receiving targets.
+| Target | Destination | Fragment contract |
+| --- | --- | --- |
+| `python.gitlab.image` | `image` value of the Python CI base job. | At most one contribution containing a YAML image name or image mapping. Defaults to `python:3.12-bookworm` when absent. |
+| `python.gitlab.before_script` | `before_script` sequence of the Python CI base job. | Nonempty YAML command sequence items, without a surrounding key. |
 
 ### Emitted contributions
 

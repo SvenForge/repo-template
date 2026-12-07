@@ -4,6 +4,7 @@ import ast
 import tomllib
 
 import pytest
+import yaml  # type: ignore[import-untyped]
 
 from ..support import ModuleCase, ModuleCheck, RenderCase, TemplateCheck, module_context, toml_items
 
@@ -16,6 +17,14 @@ PYTHON_VARIABLES = {
 }
 PYTHON_CONTEXT = module_context('python', **PYTHON_VARIABLES)
 DEVELOPMENT_CONTEXT = module_context('python', **{**PYTHON_VARIABLES, 'has_distribution': False, 'package_name': ''})
+CONTRIBUTED_PIPELINE_CONTEXT = {
+    **PYTHON_CONTEXT,
+    'pyproject': {'vars': {'python_version': '3.14', 'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
+    'contributions': [
+        {'target': 'python.gitlab.image', 'template': 'modules/pyproject/fragments/gitlab.image.yml.jinja'},
+        {'target': 'python.gitlab.before_script', 'template': 'modules/pyproject/fragments/gitlab.before_script.yml.jinja'},
+    ],
+}
 
 
 @pytest.mark.parametrize(
@@ -23,10 +32,12 @@ DEVELOPMENT_CONTEXT = module_context('python', **{**PYTHON_VARIABLES, 'has_distr
     [
         pytest.param(
             ModuleCase(
+                inputs={'gitlab_pipeline': True},
                 expected={
                     'vars': {'testpackage_name': 'test_my_repository'},
                     'files': [
                         {'path': 'src/test_my_repository/test_self.py', 'template': 'files/testpackage/test_self.py.jinja'},
+                        {'path': '.gitlab/ci/python.yml', 'template': 'files/gitlab-ci.yml.jinja'},
                     ],
                     'contributions': [
                         {'target': 'core.gitignore', 'template': 'fragments/gitignore.jinja'},
@@ -36,6 +47,18 @@ DEVELOPMENT_CONTEXT = module_context('python', **{**PYTHON_VARIABLES, 'has_distr
             ),
             id='development-tools',
         ),
+        pytest.param(
+            ModuleCase(
+                inputs={'gitlab_pipeline': True},
+                answers={'python_tools': []},
+                expected={
+                    'vars': {'gitlab_pipeline': True, 'tools': []},
+                    'files': [{'path': '.gitlab/ci/python.yml', 'template': 'files/gitlab-ci.yml.jinja'}],
+                },
+            ),
+            id='ci-without-tools',
+        ),
+        pytest.param(ModuleCase(inputs={'enabled': False, 'gitlab_pipeline': True}, expected={'files': [], 'contributions': []}), id='disabled-with-ci'),
         pytest.param(
             ModuleCase(
                 inputs={'repository_name': 'Widget'},
@@ -172,3 +195,35 @@ def test_dev_dependencies(check_template: TemplateCheck, case: RenderCase) -> No
 )
 def test_gitignore(check_template: TemplateCheck, case: RenderCase) -> None:
     check_template('modules/python/fragments/gitignore.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(
+            RenderCase(
+                context=PYTHON_CONTEXT,
+                parse=yaml.safe_load,
+                expected={
+                    '.python:base': {'image': 'python:3.12-bookworm', 'before_script': []},
+                    'python:pytest': {'script': ['pytest']},
+                    'python:ruff': {'script': ['ruff check --output-format=gitlab --output-file=ruff-code-quality.json']},
+                    'python:mypy': {
+                        'script': [
+                            'python -m mypy --output=json > mypy.json || mypy_status=$?',
+                            'mypy-gitlab-code-quality < mypy.json > mypy-code-quality.json || exit $?',
+                            'exit "${mypy_status:-0}"',
+                        ],
+                    },
+                },
+            ),
+            id='python-tools',
+        ),
+        pytest.param(
+            RenderCase(context=CONTRIBUTED_PIPELINE_CONTEXT, parse=yaml.safe_load, expected={'.python:base': {'image': 'python:3.14-bookworm', 'before_script': ['uv sync --locked --no-install-project', '. .venv/bin/activate']}}),
+            id='contributed-runtime-and-uv-setup',
+        ),
+    ],
+)
+def test_gitlab_pipeline(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/python/files/gitlab-ci.yml.jinja', case)

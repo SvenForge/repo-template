@@ -4,6 +4,7 @@ python_defaults:
   when: false
   default:
     enabled: true
+    gitlab_pipeline: false
     package_name: ''
     distribution_name: ''
     tools:
@@ -90,6 +91,7 @@ python:
       distribution_name=python_distribution_name,
       tools=python_tools,
       testpackage_name=python_testpackage_name,
+      gitlab_pipeline=vars.enabled and vars.gitlab_pipeline,
     ) -%}
     {%- set vars = dict(vars,
       has_distribution=vars.enabled and vars.package_name | length > 0 and vars.distribution_name | length > 0,
@@ -98,6 +100,10 @@ python:
     files:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
+      {%- if vars.gitlab_pipeline %}
+      - path: .gitlab/ci/python.yml
+        template: files/gitlab-ci.yml.jinja
+      {%- endif %}
       {%- if vars.package_name %}
       - path: src/{{ vars.package_name }}/__init__.py
         template: files/package/__init__.py.jinja

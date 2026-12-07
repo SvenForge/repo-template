@@ -27,6 +27,7 @@ myst_heading_anchors = 3
 exclude_patterns = [
     '.*',
     '**/.*',
+    'CLAUDE.md',
     'README.md',
     'doc/sphinx/_build',
     'template',

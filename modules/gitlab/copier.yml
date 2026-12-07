@@ -4,18 +4,14 @@ gitlab_defaults:
   when: false
   default:
     enabled: true
-    pipeline:
-      - copier
-      - demo
+    registered_pipelines:
+      copier: Check for Copier template updates
+      demo: Run the demonstration job
     pages_url: ''
     repository_host: gitlab.com
     repository_path: ''
     has_readme: false
     copier_version: 9.17.2
-    python_enabled: false
-    python_tools: []
-    python_version: '3.12'
-    sphinx_enabled: false
 
 # Module Inputs
 # To be overwritten by template, otherwise defaults will be used
@@ -28,27 +24,19 @@ gitlab_inputs:
 # Module Questions
 gitlab_pipeline:
   type: str
-  help: "[GitLab] Which jobs do you want in the CI/CD pipeline?"
+  help: "[GitLab] Which pipelines do you want to include?"
   qmark: "🦊"
   multiselect: true
   choices: |
-    {%- set vars = dict(gitlab_defaults, **gitlab_inputs) %}
-    Check for Copier template updates: copier
-    Run the demonstration job: demo
-    {% if vars.python_enabled and vars.python_tools | length > 0 %}
-    Run the Python test and quality jobs: python
-    {% endif %}
-    {% if vars.sphinx_enabled %}
-    Build and deploy the Sphinx documentation: sphinx
-    {% endif %}
+    {%- set pipelines = dict(gitlab_defaults.registered_pipelines, **(gitlab_inputs.registered_pipelines | default({}, true))) %}
+    {%- for name, label in pipelines.items() %}
+    {{ label | to_json }}: {{ name | to_json }}
+    {%- endfor %}
   default: |
-    {%- set vars = dict(gitlab_defaults, **gitlab_inputs) -%}
     {%- if gitlab_inputs.pipeline is defined -%}
     {{ gitlab_inputs.pipeline | to_json }}
     {%- else -%}
-    {{ (gitlab_defaults.pipeline
-      + (['python'] if vars.python_enabled and vars.python_tools | length > 0 else [])
-      + (['sphinx'] if vars.sphinx_enabled else [])) | to_json }}
+    {{ dict(gitlab_defaults.registered_pipelines, **(gitlab_inputs.registered_pipelines | default({}, true))).keys() | list | to_json }}
     {%- endif -%}
   when: "{{ gitlab_inputs.enabled | default(gitlab_defaults.enabled) }}"
 
@@ -72,7 +60,7 @@ gitlab_pages_url:
     {%- endif -%}
   when: >-
     {%- set vars = dict(gitlab_defaults, **gitlab_inputs) -%}
-    {{ vars.enabled and vars.sphinx_enabled and 'sphinx' in gitlab_pipeline and vars.has_readme }}
+    {{ vars.enabled and vars.has_readme and 'sphinx' in gitlab_pipeline }}
 
 # Module Outputs
 gitlab:
@@ -81,6 +69,7 @@ gitlab:
   default: |
     {%- set vars = dict(gitlab_defaults, **gitlab_inputs) -%}
     {%- set vars = dict(vars,
+      registered_pipelines=dict(gitlab_defaults.registered_pipelines, **(gitlab_inputs.registered_pipelines | default({}, true))),
       pipeline=gitlab_pipeline,
       pages_url=gitlab_pages_url,
       development_repository_host=gitlab_inputs.development_repository_host | default(vars.repository_host),
@@ -97,7 +86,7 @@ gitlab:
       {%- if vars.pipeline %}
       - path: .gitlab-ci.yml
         template: files/gitlab-ci.yml.jinja
-      {%- for pipeline in vars.pipeline %}
+      {%- for pipeline in vars.pipeline if pipeline in gitlab_defaults.registered_pipelines %}
       - path: .gitlab/ci/{{ pipeline }}.yml
         template: files/ci/{{ pipeline }}.yml.jinja
       {%- endfor %}

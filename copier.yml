@@ -106,6 +106,29 @@ copier_inputs:
     version: {{ copier_version | to_json }}
 
 ---
+!include modules/gitlab/copier.yml
+---
+gitlab_inputs:
+  type: yaml
+  help: Which inputs should be used for the module?
+  when: false
+  default: |
+    enabled: {{ 'gitlab' in features }}
+    repository_host: {{ core.vars.repository_host | to_json }}
+    repository_path: {{ core.vars.repository_path | to_json }}
+    development_repository_host: {{ core.vars.development_repository_host | to_json }}
+    development_repository_path: {{ core.vars.development_repository_path | to_json }}
+    has_readme: {{ 'README.md' in core.files | map(attribute='path') }}
+    copier_version: {{ copier.vars.version | to_json }}
+    registered_pipelines:
+      {% if 'python' in features %}
+      python: Run the Python test and quality jobs
+      {% endif %}
+      {% if 'sphinx' in features %}
+      sphinx: Build and deploy the Sphinx documentation
+      {% endif %}
+
+---
 !include modules/python/copier.yml
 ---
 python_inputs:
@@ -114,6 +137,7 @@ python_inputs:
   when: false
   default: |
     enabled: {{ 'python' in features }}
+    gitlab_pipeline: {{ gitlab.vars.enabled and 'python' in gitlab.vars.pipeline }}
     repository_name: {{ core.vars.repository_name | to_json }}
 
 ---
@@ -125,6 +149,7 @@ sphinx_inputs:
   when: false
   default: |
     enabled: {{ 'sphinx' in features }}
+    gitlab_pipeline: {{ gitlab.vars.enabled and 'sphinx' in gitlab.vars.pipeline }}
     repository_name: {{ core.vars.repository_name | to_json }}
     owner_name: {{ core.vars.owner_name | to_json }}
     year: {{ core.vars.year }}
@@ -172,26 +197,6 @@ agents_inputs:
   when: false
   default: |
     enabled: {{ 'codex' in features or 'claude' in features }}
-
----
-!include modules/gitlab/copier.yml
----
-gitlab_inputs:
-  type: yaml
-  help: Which inputs should be used for the module?
-  when: false
-  default: |
-    enabled: {{ 'gitlab' in features }}
-    repository_host: {{ core.vars.repository_host | to_json }}
-    repository_path: {{ core.vars.repository_path | to_json }}
-    development_repository_host: {{ core.vars.development_repository_host | to_json }}
-    development_repository_path: {{ core.vars.development_repository_path | to_json }}
-    has_readme: {{ 'README.md' in core.files | map(attribute='path') }}
-    copier_version: {{ copier.vars.version | to_json }}
-    python_enabled: {{ python.vars.enabled }}
-    python_tools: {{ python.vars.tools | to_json }}
-    python_version: {{ pyproject.vars.python_version | to_json }}
-    sphinx_enabled: {{ sphinx.vars.enabled }}
 
 ---
 !include modules/codex/copier.yml

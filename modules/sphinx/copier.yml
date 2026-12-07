@@ -4,6 +4,7 @@ sphinx_defaults:
   when: false
   default:
     enabled: true
+    gitlab_pipeline: false
     needs: false
     needs_pages:
       - requirements
@@ -64,12 +65,17 @@ sphinx:
       api_packages=sphinx_api_packages,
       needs=sphinx_needs,
       needs_pages=sphinx_needs_pages,
+      gitlab_pipeline=vars.enabled and vars.gitlab_pipeline,
       year=sphinx_inputs.year if sphinx_inputs.year is defined else '%Y' | strftime | int,
     ) -%}
     vars: {{ vars | to_json }}
     files:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
+      {%- if vars.gitlab_pipeline %}
+      - path: .gitlab/ci/sphinx.yml
+        template: files/gitlab-ci.yml.jinja
+      {%- endif %}
       - path: doc/sphinx/conf.py
         template: files/conf.py.jinja
       - path: doc/sphinx/index.md

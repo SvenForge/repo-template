@@ -69,6 +69,10 @@ pyproject:
     contributions:
       {% filter trim | default('[]', true) | indent(2, true) %}
       {%- if vars.enabled %}
+      - target: python.gitlab.image
+        template: fragments/gitlab.image.yml.jinja
+      - target: sphinx.gitlab.image
+        template: fragments/gitlab.image.yml.jinja
       - target: pyproject.sections
         template: fragments/project.toml.jinja
       {%- if vars.has_dependency_groups %}
@@ -84,9 +88,9 @@ pyproject:
         template: fragments/setup-{{ vars.package_manager }}.sh.jinja
       - target: devcontainer.postCreateCommand
         template: fragments/devcontainer.postCreateCommand.json.jinja
-      - target: gitlab.python.before_script
+      - target: python.gitlab.before_script
         template: fragments/gitlab.before_script.yml.jinja
-      - target: gitlab.sphinx.before_script
+      - target: sphinx.gitlab.before_script
         template: fragments/gitlab.before_script.yml.jinja
       {%- if vars.package_manager == 'uv' %}
       - target: devcontainer.settings

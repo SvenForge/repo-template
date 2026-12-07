@@ -1,9 +1,16 @@
 # Sphinx Pipeline Definition
 
 .sphinx:base:
-  image: python:{{ gitlab.vars.python_version }}-bookworm
+  image:
+{%- for contribution in contributions | selectattr('target', 'equalto', 'sphinx.gitlab.image') %}
+{% filter trim('\r\n') | indent(4, true) -%}
+{% include contribution.template %}
+{%- endfilter %}
+{%- else %}
+    python:3.12-bookworm
+{%- endfor %}
   before_script:
-{%- for contribution in contributions | selectattr('target', 'equalto', 'gitlab.sphinx.before_script') %}
+{%- for contribution in contributions | selectattr('target', 'equalto', 'sphinx.gitlab.before_script') %}
 {% filter trim('\r\n') | indent(4, true) -%}
 {% include contribution.template %}
 {%- endfilter %}
@@ -13,7 +20,14 @@
 
 sphinx:build:
   extends: .sphinx:base
-  needs: []
+  needs:
+{%- for contribution in contributions | selectattr('target', 'equalto', 'sphinx.gitlab.needs') %}
+{% filter trim('\r\n') | indent(4, true) -%}
+{% include contribution.template %}
+{%- endfilter %}
+{%- else %}
+    []
+{%- endfor %}
   script:
     - "make -C doc/sphinx html SPHINXOPTS='-W --keep-going'"
   rules:
