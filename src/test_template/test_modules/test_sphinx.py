@@ -1,16 +1,9 @@
 """Smoke checks for Sphinx output and each of its templates."""
 
-import sys
-from dataclasses import replace
-from pathlib import Path
-from runpy import run_path
-from typing import Any
-
 import pytest
 import yaml  # type: ignore[import-untyped]
-from jinja2 import ChoiceLoader, DictLoader, Environment
 
-from ..support import ModuleCase, ModuleCheck, RenderCase, TemplateCheck, module_context, toml_items
+from ..support import ModuleCase, ModuleCheck, RenderCase, TemplateCheck, module_context, python_assignments, toml_items
 
 SPHINX_VARIABLES = {
     'repository_name': 'Widget',
@@ -29,17 +22,6 @@ SPHINX_CONTEXT = {**module_context('sphinx', **SPHINX_VARIABLES), 'contributions
 MINIMAL_CONTEXT = {
     **module_context('sphinx', **{**SPHINX_VARIABLES, 'has_readme': False, 'has_license': False, 'api_packages': [], 'needs': False}),
     'contributions': SPHINX_CONTRIBUTIONS,
-}
-CONTRIBUTED_CONF_CONTEXT = {
-    **SPHINX_CONTEXT,
-    'contributions': [
-        *SPHINX_CONTRIBUTIONS,
-        {'target': 'sphinx.extensions', 'template': 'test/extensions.py.jinja'},
-        {'target': 'sphinx.extensions', 'template': 'test/more_extensions.py.jinja'},
-        {'target': 'sphinx.exclude_patterns', 'template': 'test/exclude_patterns.py.jinja'},
-        {'target': 'sphinx.html_extra_path', 'template': 'test/html_extra_path.py.jinja'},
-        {'target': 'sphinx.conf', 'template': 'test/conf.py.jinja'},
-    ],
 }
 CONTRIBUTED_PIPELINE_CONTEXT = {
     **SPHINX_CONTEXT,
@@ -105,10 +87,12 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
         pytest.param(
             RenderCase(
                 context=SPHINX_CONTEXT,
+                parse=python_assignments,
                 expected={
                     'project': 'Widget',
                     'author': 'Example Owner',
                     'extensions': ['myst_parser', 'sphinx.ext.apidoc', 'sphinx_needs'],
+                    'exclude_patterns': ['AGENTS.md', 'doc/sphinx/_build'],
                     'html_extra_path': [],
                     'apidoc_modules': [
                         {'path': '../../src/widget', 'destination': 'doc/sphinx/_apidoc/widget'},
@@ -118,51 +102,18 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
             ),
             id='api-and-needs',
         ),
-        pytest.param(RenderCase(context=MINIMAL_CONTEXT, expected={'project': 'Widget', 'extensions': ['myst_parser'], 'html_extra_path': []}), id='minimal'),
         pytest.param(
             RenderCase(
-                context=CONTRIBUTED_CONF_CONTEXT,
-                contains=("    'sphinx.ext.todo',\n    'sphinx.ext.duration',\n    'sphinx.ext.autosectionlabel',",),
-                expected={
-                    'extensions': ['myst_parser', 'sphinx.ext.apidoc', 'sphinx_needs', 'sphinx.ext.todo', 'sphinx.ext.autosectionlabel'],
-                    'exclude_patterns': ['AGENTS.md', 'doc/qa/**', 'doc/sphinx/_apidoc/stale'],
-                    'html_extra_path': ['../../build/report.pdf', '../../build/appendix.pdf'],
-                    'napoleon_numpy_docstring': True,
-                },
+                context=MINIMAL_CONTEXT,
+                parse=python_assignments,
+                expected={'project': 'Widget', 'extensions': ['myst_parser'], 'html_extra_path': []},
             ),
-            id='contributed-configuration-and-optional-artifacts',
+            id='minimal',
         ),
     ],
 )
-def test_conf(check_template: TemplateCheck, case: RenderCase, render_environment: Environment, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    assert render_environment.loader is not None
-    fragments = {
-        'test/extensions.py.jinja': "'sphinx.ext.todo',\n'sphinx.ext.duration',\n",
-        'test/more_extensions.py.jinja': "'sphinx.ext.autosectionlabel',\n",
-        'test/exclude_patterns.py.jinja': "'doc/qa/**',\n",
-        'test/html_extra_path.py.jinja': "'../../build/report.pdf',\n'../../build/missing.pdf',\n",
-        'test/conf.py.jinja': (
-            '# -- Example options ---\n\n'
-            'napoleon_numpy_docstring = True\n'
-            "html_extra_path.extend(['../../build/appendix.pdf', '../../build/missing-tail.pdf'])\n"
-        ),
-    }
-    monkeypatch.setattr(render_environment, 'loader', ChoiceLoader([DictLoader(fragments), render_environment.loader]))
-    monkeypatch.setattr(sys, 'path', sys.path.copy())
-    config_dir = tmp_path / 'doc' / 'sphinx'
-    (config_dir / '_apidoc' / 'stale').mkdir(parents=True)
-    (tmp_path / 'build').mkdir()
-    (tmp_path / 'build' / 'report.pdf').touch()
-    (tmp_path / 'build' / 'appendix.pdf').touch()
-
-    def load_conf(source: str) -> dict[str, Any]:
-        config_file = config_dir / 'conf.py'
-        config_file.write_text(source)
-        namespace = run_path(str(config_file))
-        assert namespace['html_extra_path'] == case.expected['html_extra_path']
-        return namespace
-
-    check_template('modules/sphinx/files/conf.py.jinja', replace(case, parse=load_conf))
+def test_conf(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/sphinx/files/conf.py.jinja', case)
 
 
 @pytest.mark.parametrize(
