@@ -211,8 +211,8 @@ core:
         template: fragments/gitignore.jinja
       {%- endif %}
       - target: core.license.MIT
-        template: fragments/license_MIT.md.jinja
+        template: fragments/license.MIT.md.jinja
       - target: core.license.NONE
-        template: fragments/license_NONE.md.jinja
+        template: fragments/license.NONE.md.jinja
       {%- endif %}
       {%- endfilter %}

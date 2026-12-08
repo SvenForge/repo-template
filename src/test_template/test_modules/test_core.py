@@ -22,9 +22,9 @@ README_CONTEXT = module_context(
 README_CONTEXT['core']['files'] = [{'path': 'LICENSE.md'}]
 LICENSE_CONTEXT = module_context('core', year=2026, owner_name='Example Owner')
 LICENSE_CONTRIBUTIONS = [
-    {'target': 'core.license.MIT', 'template': 'modules/core/fragments/license_MIT.md.jinja'},
-    {'target': 'core.license.NONE', 'template': 'modules/core/fragments/license_NONE.md.jinja'},
-    {'target': 'core.license.LicenseRef-ORG', 'template': 'modules/core/fragments/license_MIT.md.jinja'},
+    {'target': 'core.license.MIT', 'template': 'modules/core/fragments/license.MIT.md.jinja'},
+    {'target': 'core.license.NONE', 'template': 'modules/core/fragments/license.NONE.md.jinja'},
+    {'target': 'core.license.LicenseRef-ORG', 'template': 'modules/core/fragments/license.MIT.md.jinja'},
 ]
 
 
@@ -53,8 +53,8 @@ GITIGNORE_CONTEXT['contributions'] = [{'target': 'core.gitignore', 'template': '
                     ],
                     'contributions': [
                         {'target': 'core.gitignore', 'template': 'fragments/gitignore.jinja'},
-                        {'target': 'core.license.MIT', 'template': 'fragments/license_MIT.md.jinja'},
-                        {'target': 'core.license.NONE', 'template': 'fragments/license_NONE.md.jinja'},
+                        {'target': 'core.license.MIT', 'template': 'fragments/license.MIT.md.jinja'},
+                        {'target': 'core.license.NONE', 'template': 'fragments/license.NONE.md.jinja'},
                     ],
                 },
             ),
@@ -152,7 +152,7 @@ def test_license(check_template: TemplateCheck, case: RenderCase) -> None:
     ],
 )
 def test_license_mit(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/core/fragments/license_MIT.md.jinja', case)
+    check_template('modules/core/fragments/license.MIT.md.jinja', case)
 
 
 @pytest.mark.parametrize(
@@ -162,7 +162,7 @@ def test_license_mit(check_template: TemplateCheck, case: RenderCase) -> None:
     ],
 )
 def test_license_none(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/core/fragments/license_NONE.md.jinja', case)
+    check_template('modules/core/fragments/license.NONE.md.jinja', case)
 
 
 @pytest.mark.parametrize(
