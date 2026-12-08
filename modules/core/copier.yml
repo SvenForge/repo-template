@@ -12,6 +12,10 @@ core_defaults:
     owner_name: ''
     owner_email: ''
     owner_user: ''
+    registered_licenses:
+      NONE: All rights reserved
+      MIT: MIT License
+      NOASSERTION: No license defined
     readme: true
     license: NONE
     gitignore: true
@@ -145,10 +149,11 @@ core_license:
   type: str
   help: "[Core] Which license should the repository use?"
   qmark: "📁"
-  choices:
-    All rights reserved: NONE
-    MIT License: MIT
-    No license defined: NOASSERTION
+  choices: |
+    {%- set licenses = dict(core_defaults.registered_licenses, **(core_inputs.registered_licenses | default({}, true))) %}
+    {%- for name, label in licenses.items() %}
+    {{ label | to_json }}: {{ name | to_json }}
+    {%- endfor %}
   default: "{{ core_inputs.license | default(core_defaults.license) }}"
   when: "{{ core_inputs.enabled | default(core_defaults.enabled) }}"
 
@@ -178,6 +183,7 @@ core:
       owner_user=core_owner_user,
       year=core_year,
       license=core_license,
+      registered_licenses=dict(core_defaults.registered_licenses, **(core_inputs.registered_licenses | default({}, true))),
     ) -%}
     vars: {{ vars | to_json }}
     files:
@@ -189,7 +195,7 @@ core:
       {%- endif %}
       {%- if core_inputs.license_file | default(vars.license != 'NOASSERTION') %}
       - path: LICENSE.md
-        template: files/LICENSE_{{ vars.license }}.md.jinja
+        template: files/LICENSE.md.jinja
       {%- endif %}
       {%- if core_include_gitignore %}
       - path: .gitignore
@@ -199,8 +205,14 @@ core:
       {%- endfilter %}
     contributions:
       {% filter trim | default('[]', true) | indent(2, true) %}
-      {%- if vars.enabled and core_include_gitignore %}
+      {%- if vars.enabled %}
+      {%- if core_include_gitignore %}
       - target: core.gitignore
         template: fragments/gitignore.jinja
+      {%- endif %}
+      - target: core.license.MIT
+        template: fragments/license.MIT.md.jinja
+      - target: core.license.NONE
+        template: fragments/license.NONE.md.jinja
       {%- endif %}
       {%- endfilter %}

@@ -1,5 +1,7 @@
 """Smoke checks for Core output and each of its templates."""
 
+from typing import Any
+
 import pytest
 
 from ..support import ModuleCase, ModuleCheck, RenderCase, TemplateCheck, module_context
@@ -19,6 +21,20 @@ README_CONTEXT = module_context(
 )
 README_CONTEXT['core']['files'] = [{'path': 'LICENSE.md'}]
 LICENSE_CONTEXT = module_context('core', year=2026, owner_name='Example Owner')
+LICENSE_CONTRIBUTIONS = [
+    {'target': 'core.license.MIT', 'template': 'modules/core/fragments/license.MIT.md.jinja'},
+    {'target': 'core.license.NONE', 'template': 'modules/core/fragments/license.NONE.md.jinja'},
+    {'target': 'core.license.LicenseRef-ORG', 'template': 'modules/core/fragments/license.MIT.md.jinja'},
+]
+
+
+def license_context(license_id: str, contributions: list[dict[str, str]]) -> dict[str, Any]:
+    """Supply the selected license and the license contributions for the receiving file."""
+    context = module_context('core', year=2026, owner_name='Example Owner', license=license_id)
+    context['contributions'] = contributions
+    return context
+
+
 GITIGNORE_CONTEXT = module_context('core')
 GITIGNORE_CONTEXT['contributions'] = [{'target': 'core.gitignore', 'template': 'modules/core/fragments/gitignore.jinja'}]
 
@@ -32,10 +48,14 @@ GITIGNORE_CONTEXT['contributions'] = [{'target': 'core.gitignore', 'template': '
                     'vars': {'repository_name': 'My Repository', 'license': 'NONE', 'development_repository_url': '', 'development_repository_path': ''},
                     'files': [
                         {'path': 'README.md', 'template': 'files/README.md.jinja'},
-                        {'path': 'LICENSE.md', 'template': 'files/LICENSE_NONE.md.jinja'},
+                        {'path': 'LICENSE.md', 'template': 'files/LICENSE.md.jinja'},
                         {'path': '.gitignore', 'template': 'files/gitignore.jinja'},
                     ],
-                    'contributions': [{'target': 'core.gitignore', 'template': 'fragments/gitignore.jinja'}],
+                    'contributions': [
+                        {'target': 'core.gitignore', 'template': 'fragments/gitignore.jinja'},
+                        {'target': 'core.license.MIT', 'template': 'fragments/license.MIT.md.jinja'},
+                        {'target': 'core.license.NONE', 'template': 'fragments/license.NONE.md.jinja'},
+                    ],
                 },
             ),
             id='defaults',
@@ -49,11 +69,19 @@ GITIGNORE_CONTEXT['contributions'] = [{'target': 'core.gitignore', 'template': '
                         'repository_name': 'Widget', 'repository_host': 'gitlab.example.com', 'repository_path': 'group/widget', 'owner_name': 'Example Owner', 'year': 2026,
                         'development_repository_url': 'git@gitlab.example.com:group/widget.git', 'development_repository_host': 'gitlab.example.com', 'development_repository_path': 'group/widget',
                     },
-                    'files': [{'path': 'LICENSE.md', 'template': 'files/LICENSE_MIT.md.jinja'}],
+                    'files': [{'path': 'LICENSE.md', 'template': 'files/LICENSE.md.jinja'}],
                     'contributions': [{'target': 'core.gitignore', 'template': 'fragments/gitignore.jinja'}],
                 },
             ),
             id='hosted-repository',
+        ),
+        pytest.param(
+            ModuleCase(
+                inputs={'registered_licenses': {'LicenseRef-ORG': 'ORG internal use only'}},
+                answers={'core_license': 'LicenseRef-ORG'},
+                expected={'vars': {'license': 'LicenseRef-ORG', 'registered_licenses': {'NONE': 'All rights reserved', 'LicenseRef-ORG': 'ORG internal use only'}}, 'files': [{'path': 'LICENSE.md', 'template': 'files/LICENSE.md.jinja'}]},
+            ),
+            id='registered-license',
         ),
         pytest.param(
             ModuleCase(
@@ -106,21 +134,35 @@ def test_readme(check_template: TemplateCheck, case: RenderCase) -> None:
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(context=LICENSE_CONTEXT, contains=('MIT License', '2026 Example Owner', 'Permission is hereby granted')), id='mit'),
+        pytest.param(RenderCase(context=license_context('MIT', LICENSE_CONTRIBUTIONS), contains=('MIT License', 'Permission is hereby granted')), id='built-in'),
+        pytest.param(RenderCase(context=license_context('LicenseRef-ORG', LICENSE_CONTRIBUTIONS), contains=('MIT License',)), id='registered'),
+        # Rendering several license texts into one file would grant conflicting terms.
+        pytest.param(RenderCase(context=license_context('NONE', LICENSE_CONTRIBUTIONS), parse=lambda text: 'Permission is hereby granted' in text, expected=False), id='only-selected'),
+        pytest.param(RenderCase(context=license_context('LicenseRef-ORG', []), contains=('_TODO: Add the license text._',)), id='missing-contribution'),
     ],
 )
-def test_license_mit(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/core/files/LICENSE_MIT.md.jinja', case)
+def test_license(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/core/files/LICENSE.md.jinja', case)
 
 
 @pytest.mark.parametrize(
     'case',
     [
-        pytest.param(RenderCase(context=LICENSE_CONTEXT, contains=('2026 Example Owner', 'All rights reserved.')), id='proprietary'),
+        pytest.param(RenderCase(context=LICENSE_CONTEXT, contains=('MIT License', '2026 Example Owner', 'Permission is hereby granted')), id='mit'),
+    ],
+)
+def test_license_mit(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/core/fragments/license.MIT.md.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(RenderCase(context=LICENSE_CONTEXT, contains=('2026 Example Owner', 'All rights reserved.', 'from the\ncopyright holder.\n')), id='proprietary'),
     ],
 )
 def test_license_none(check_template: TemplateCheck, case: RenderCase) -> None:
-    check_template('modules/core/files/LICENSE_NONE.md.jinja', case)
+    check_template('modules/core/fragments/license.NONE.md.jinja', case)
 
 
 @pytest.mark.parametrize(

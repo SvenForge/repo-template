@@ -1,0 +1,5 @@
+{%- for contribution in contributions | selectattr('target', 'equalto', 'core.license.' ~ core.vars.license) -%}
+{% filter trim('\r\n') %}{% include contribution.template %}{% endfilter %}
+{% else -%}
+_TODO: Add the license text._
+{% endfor -%}

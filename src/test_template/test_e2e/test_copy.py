@@ -26,7 +26,7 @@ from ..support import TemplateCase
                     '.gitlab/ci/sphinx.yml': ('uv sync --locked --no-install-project',),
                     '.gitlab/issue_templates/default.md': (),
                     '.gitlab/merge_request_templates/default.md': (),
-                    'LICENSE.md': (),
+                    'LICENSE.md': ('All rights reserved.',),
                     'README.md': ('# My Repository', 'uv sync', 'python -m pip install --group dev'),
                     'doc/api.md': ('sphinx/_apidoc/test_my_repository/modules',),
                     'doc/notes.md': (),
