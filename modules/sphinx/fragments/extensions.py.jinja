@@ -1,0 +1,10 @@
+'myst_parser',
+'sphinx.ext.intersphinx',
+{%- if sphinx.vars.api_packages %}
+'sphinx.ext.apidoc',
+'sphinx.ext.autodoc',
+'sphinx.ext.napoleon',
+{%- endif %}
+{%- if sphinx.vars.needs %}
+'sphinx_needs',
+{%- endif %}

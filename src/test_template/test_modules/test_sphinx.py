@@ -14,8 +14,15 @@ SPHINX_VARIABLES = {
     'api_packages': ['widget', 'test_widget'],
     'needs': True,
 }
-SPHINX_CONTEXT = module_context('sphinx', **SPHINX_VARIABLES)
-MINIMAL_CONTEXT = module_context('sphinx', **{**SPHINX_VARIABLES, 'has_readme': False, 'has_license': False, 'api_packages': [], 'needs': False})
+SPHINX_CONTRIBUTIONS = [
+    {'target': 'sphinx.extensions', 'template': 'modules/sphinx/fragments/extensions.py.jinja'},
+    {'target': 'sphinx.exclude_patterns', 'template': 'modules/sphinx/fragments/exclude_patterns.py.jinja'},
+]
+SPHINX_CONTEXT = {**module_context('sphinx', **SPHINX_VARIABLES), 'contributions': SPHINX_CONTRIBUTIONS}
+MINIMAL_CONTEXT = {
+    **module_context('sphinx', **{**SPHINX_VARIABLES, 'has_readme': False, 'has_license': False, 'api_packages': [], 'needs': False}),
+    'contributions': SPHINX_CONTRIBUTIONS,
+}
 CONTRIBUTED_PIPELINE_CONTEXT = {
     **SPHINX_CONTEXT,
     'pyproject': {'vars': {'python_version': '3.14', 'package_manager': 'uv', 'uv_version': '0.13.7', 'install': 'dependencies', 'has_dependency_groups': True}},
@@ -43,6 +50,8 @@ CONTRIBUTED_PIPELINE_CONTEXT = {
                     'contributions': [
                         {'target': 'pyproject.dev_dependencies', 'template': 'fragments/dev_dependencies.toml.jinja'},
                         {'target': 'core.gitignore', 'template': 'fragments/gitignore.jinja'},
+                        {'target': 'sphinx.extensions', 'template': 'fragments/extensions.py.jinja'},
+                        {'target': 'sphinx.exclude_patterns', 'template': 'fragments/exclude_patterns.py.jinja'},
                     ],
                 },
             ),
@@ -83,6 +92,8 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
                     'project': 'Widget',
                     'author': 'Example Owner',
                     'extensions': ['myst_parser', 'sphinx.ext.apidoc', 'sphinx_needs'],
+                    'exclude_patterns': ['AGENTS.md', 'doc/sphinx/_build'],
+                    'html_extra_path': [],
                     'apidoc_modules': [
                         {'path': '../../src/widget', 'destination': 'doc/sphinx/_apidoc/widget'},
                         {'path': '../../src/test_widget', 'destination': 'doc/sphinx/_apidoc/test_widget'},
@@ -91,11 +102,39 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
             ),
             id='api-and-needs',
         ),
-        pytest.param(RenderCase(context=MINIMAL_CONTEXT, parse=python_assignments, expected={'project': 'Widget', 'extensions': ['myst_parser']}), id='minimal'),
+        pytest.param(
+            RenderCase(
+                context=MINIMAL_CONTEXT,
+                parse=python_assignments,
+                expected={'project': 'Widget', 'extensions': ['myst_parser'], 'html_extra_path': []},
+            ),
+            id='minimal',
+        ),
     ],
 )
 def test_conf(check_template: TemplateCheck, case: RenderCase) -> None:
     check_template('modules/sphinx/files/conf.py.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(RenderCase(context=SPHINX_CONTEXT, contains=("'myst_parser',", "'sphinx.ext.apidoc',", "'sphinx_needs',")), id='api-and-needs'),
+        pytest.param(RenderCase(context=MINIMAL_CONTEXT, contains=("'myst_parser',", "'sphinx.ext.intersphinx',")), id='minimal'),
+    ],
+)
+def test_extensions(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/sphinx/fragments/extensions.py.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(RenderCase(contains=("'.*',", "'AGENTS.md',", "'CLAUDE.md',", "'doc/sphinx/_build',")), id='built-in-exclusions'),
+    ],
+)
+def test_exclude_patterns(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/sphinx/fragments/exclude_patterns.py.jinja', case)
 
 
 @pytest.mark.parametrize(

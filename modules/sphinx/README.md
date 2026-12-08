@@ -14,6 +14,8 @@ Generate project documentation with Sphinx and MyST Markdown, with optional API 
 
 Replace the TODO in `doc/notes.md` and write content for any selected Needs pages. Review API package selection and documentation metadata. Keep README toctree markers when using the README as the landing page; the index also works without a README.
 
+The generated index includes pages directly under `doc/` through its globbed toctree. Pages elsewhere need an explicit toctree entry or an orphan marker, or must be excluded through `sphinx.exclude_patterns`.
+
 Install the host's documentation dependencies using its selected package manager. With uv, run `uv sync`, then build with:
 
 ```shell
@@ -80,10 +82,31 @@ Fields in `sphinx.vars`:
 
 | Target | Destination | Fragment contract |
 | --- | --- | --- |
+| `sphinx.extensions` | `extensions` in `conf.py`. | Quoted Python extension names with trailing commas, such as `'sphinx.ext.todo',`. Add packages through `pyproject.dev_dependencies`. |
+| `sphinx.exclude_patterns` | `exclude_patterns` in `conf.py`. | Quoted patterns with trailing commas, such as `'doc/qa/**',`, relative to the source directory (the generated repository root). |
+| `sphinx.html_extra_path` | `html_extra_path` in `conf.py`. | Quoted file/directory paths with trailing commas, relative to `doc/sphinx/`. |
+| `sphinx.conf` | After all base settings in `conf.py`. | Python statements starting with a `# -- <section> ---` header comment. Extend shared lists instead of reassigning them; tolerate missing optional artifacts. |
 | `sphinx.gitlab.image` | `image` value of the Sphinx CI base job. | At most one contribution containing a YAML image name or image mapping. Defaults to `python:3.12-bookworm` when absent. |
 | `sphinx.gitlab.before_script` | `before_script` sequence of the Sphinx CI base job. | Nonempty YAML command sequence items, without a surrounding key. |
 | `sphinx.gitlab.needs` | `needs` sequence of `sphinx:build`. | YAML `needs` items, without a surrounding key, such as `- job: <name>`. Add `optional: true`; the job may be deselected or be excluded by its rules. |
 
+Configuration fragments render in contribution order, including Sphinx's own extension and exclusion fragments. List fragments contain entries without a surrounding assignment or brackets; the receiver supplies indentation and spacing. The configuration also excludes API directories for packages that are no longer selected.
+
+For example, contribute this fragment to `sphinx.html_extra_path` to publish a repository-root `build/reports/report.pdf`:
+
+```python
+'../../build/reports/report.pdf',
+```
+
+Use `sphinx.gitlab.needs` to receive the producing job's artifacts before the documentation build. Sphinx copies the PDF to `report.pdf` in the HTML output; choose output names that do not collide. After all configuration contributions, nonexistent extra paths are skipped at build time without warnings, so local builds also work before optional artifacts are produced. See [Sphinx's configuration reference](https://www.sphinx-doc.org/en/master/usage/configuration.html#confval-html_extra_path) for file and directory copying rules.
+
+An extension's options can be contributed through `sphinx.conf`, for example:
+
+```python
+# -- Options for todo extension ---------------------------------------------
+
+todo_include_todos = True
+```
 
 ### Emitted contributions
 
@@ -91,6 +114,8 @@ Fields in `sphinx.vars`:
 | --- | --- | --- |
 | `core.gitignore` | Enabled. | Documentation build ignore-pattern/comment lines. |
 | `pyproject.dev_dependencies` | Enabled. | Quoted documentation dependency entries with trailing commas. |
+| `sphinx.extensions` | Enabled. | MyST and intersphinx entries, plus API and Sphinx-Needs extensions when selected. |
+| `sphinx.exclude_patterns` | Enabled. | Built-in exclusions for hidden paths, agent instructions, the included README, build output, and template sources. |
 
 The host must supply matching receiving files/targets and suitable dependency/runtime installation wiring for these integrations.
 
