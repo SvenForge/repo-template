@@ -21,6 +21,9 @@
     "mounts": [
         {{- render_contributions('devcontainer.mounts') }}
     ],
+    "runArgs": [
+        {{- render_contributions('devcontainer.runArgs') }}
+    ],
     "initializeCommand": {
         "exportGitIdentity": ["git", "-C", "${localWorkspaceFolder}", "-c", "alias.export-identity=!f() { git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null) || exit 0; name=$(git config --get user.name 2>/dev/null) || exit 0; email=$(git config --get user.email 2>/dev/null) || exit 0; file=\"$git_dir/devcontainer-identity.gitconfig\"; git config --file \"$file\" user.name \"$name\"; git config --file \"$file\" user.email \"$email\"; }; f", "export-identity"]
     },
