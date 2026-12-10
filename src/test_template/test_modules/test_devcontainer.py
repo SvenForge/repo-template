@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from ..support import ModuleCase, ModuleCheck, RenderCase, TemplateCheck, json_items, module_context
+from ..support import ModuleCase, ModuleCheck, RenderCase, TemplateCheck, json_items, json_members, module_context
 
 CONTAINER_CONTEXT = module_context('devcontainer', image='example.com/development:1')
 CONTAINER_CONTEXT['contributions'] = [{'target': 'devcontainer.extensions', 'template': 'modules/devcontainer/fragments/devcontainer.extensions.json.jinja'}]
@@ -18,7 +18,10 @@ CONTAINER_CONTEXT['contributions'] = [{'target': 'devcontainer.extensions', 'tem
                 expected={
                     'vars': {'image': 'mcr.microsoft.com/devcontainers/base:2-bookworm'},
                     'files': [{'path': '.devcontainer/devcontainer.json', 'template': 'files/devcontainer.json.jinja'}],
-                    'contributions': [{'target': 'devcontainer.extensions', 'template': 'fragments/devcontainer.extensions.json.jinja'}],
+                    'contributions': [
+                        {'target': 'devcontainer.extensions', 'template': 'fragments/devcontainer.extensions.json.jinja'},
+                        {'target': 'devcontainer.onCreateCommand', 'template': 'fragments/devcontainer.onCreateCommand.json.jinja'},
+                    ],
                 },
             ),
             id='defaults',
@@ -45,6 +48,8 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
                         {'target': 'devcontainer.mounts', 'template': 'modules/claude/fragments/devcontainer.mounts.json.jinja'},
                         {'target': 'devcontainer.containerEnv', 'template': 'modules/claude/fragments/devcontainer.containerEnv.json.jinja'},
                         {'target': 'devcontainer.runArgs', 'template': 'src/test_template/test_modules/fragments/devcontainer.runArgs.json.jinja'},
+                        {'target': 'devcontainer.onCreateCommand', 'template': 'modules/devcontainer/fragments/devcontainer.onCreateCommand.json.jinja'},
+                        {'target': 'devcontainer.onCreateCommand', 'template': 'src/test_template/test_modules/fragments/devcontainer.onCreateCommand.json.jinja'},
                         {'target': 'devcontainer.settings', 'template': 'modules/pyproject/fragments/devcontainer.settings.json.jinja'},
                     ],
                 },
@@ -58,6 +63,7 @@ def test_output(check_module: ModuleCheck, case: ModuleCase) -> None:
                     'mounts': ['source=claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume'],
                     'containerEnv': {'CLAUDE_CONFIG_DIR': '/home/vscode/.claude'},
                     'runArgs': ['--add-host=example.com:0.0.0.0', '--add-host=example.org:0.0.0.0'],
+                    'onCreateCommand': {'example': 'echo example'},
                     'customizations': {'vscode': {'settings': {'python.defaultInterpreterPath': '${workspaceFolder}/.venv/bin/python'}}},
                 },
             ),
@@ -89,3 +95,25 @@ def test_devcontainer_config(check_template: TemplateCheck, case: RenderCase) ->
 )
 def test_extensions(check_template: TemplateCheck, case: RenderCase) -> None:
     check_template('modules/devcontainer/fragments/devcontainer.extensions.json.jinja', case)
+
+
+@pytest.mark.parametrize(
+    'case',
+    [
+        pytest.param(
+            RenderCase(
+                parse=json_members,
+                expected={
+                    'setupGit': (
+                        "set -eu; identity='${containerWorkspaceFolder}/.git/devcontainer-identity.gitconfig'; "
+                        'if [ -f "$identity" ]; then git config --global --add include.path "$identity" || true; fi; '
+                        "git config --global --add safe.directory '${containerWorkspaceFolder}'; git config --local core.autocrlf input"
+                    ),
+                },
+            ),
+            id='setup-git',
+        ),
+    ],
+)
+def test_on_create_command(check_template: TemplateCheck, case: RenderCase) -> None:
+    check_template('modules/devcontainer/fragments/devcontainer.onCreateCommand.json.jinja', case)
