@@ -1,6 +1,6 @@
 # Dev Container
 
-Generate `.devcontainer/devcontainer.json` for a consistent development environment. The host supplies an image and contributes tools, extensions, mounts, and setup commands through the receiving targets below.
+Generate `.devcontainer/devcontainer.json` for a consistent development environment. The host supplies an image and contributes tools, extensions, mounts, run arguments, and setup commands through the receiving targets below.
 
 ## Questions and choices
 
@@ -45,6 +45,8 @@ Fields in `devcontainer.vars`:
 | `devcontainer.features` | `features` object. | JSON members naming container features. |
 | `devcontainer.containerEnv` | `containerEnv` object. | JSON environment-variable members. |
 | `devcontainer.mounts` | `mounts` array. | JSON items describing mounts. |
+| `devcontainer.runArgs` | `runArgs` array. | JSON string items, each a single `docker run` argument. |
+| `devcontainer.onCreateCommand` | `onCreateCommand` object. | Named JSON command members. |
 | `devcontainer.postCreateCommand` | `postCreateCommand` object. | Named JSON command members. |
 | `devcontainer.extensions` | `customizations.vscode.extensions` array. | JSON extension-ID string items. |
 | `devcontainer.settings` | `customizations.vscode.settings` object, after the built-in settings. | JSON editor-setting members; use names distinct from the built-in settings and other contributions. |
@@ -56,6 +58,7 @@ All slots are in `devcontainer.json`. Each fragment must contain valid, nonempty
 | Target | Condition | Content |
 | --- | --- | --- |
 | `devcontainer.extensions` | Enabled. | Common VS Code extension-ID string items. |
+| `devcontainer.onCreateCommand` | Enabled. | `setupGit` command that takes over the host's Git identity and marks the workspace as a safe directory. |
 
 <!-- module-docs-links -->
 [module-guide]: ../../doc/module-guide.md

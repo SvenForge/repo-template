@@ -35,5 +35,7 @@ devcontainer:
       {%- if vars.enabled %}
       - target: devcontainer.extensions
         template: fragments/devcontainer.extensions.json.jinja
+      - target: devcontainer.onCreateCommand
+        template: fragments/devcontainer.onCreateCommand.json.jinja
       {%- endif %}
       {%- endfilter %}
